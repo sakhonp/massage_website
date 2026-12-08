@@ -1,0 +1,457 @@
+// Schéma du backend du cabinet de massage.
+//
+// Conventions :
+// - Tous les montants sont en CENTIMES (Int) : jamais de Float pour de l'argent.
+// - Toutes les dates/heures sont stockées en UTC (DateTime). Les calculs
+//   "métier" (jour de la semaine, horaires d'ouverture) se font dans le fuseau
+//   du cabinet (Cabinet.timezone), voir src/common/time.ts.
+// - Les horaires d'ouverture sont exprimés en minutes depuis minuit, heure locale.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Configuration du cabinet ────────────────────────────────────────────────
+
+/// Ligne unique (id = 1). Sert aussi de VERROU : toute écriture sur le planning
+/// commence par `SELECT ... FOR UPDATE` sur cette ligne, ce qui sérialise les
+/// réservations concurrentes (une seule table de massage).
+model Cabinet {
+  id        Int      @id @default(1)
+  nom       String
+  timezone  String   @default("Europe/Paris")
+  updatedAt DateTime @updatedAt
+}
+
+/// Plages d'ouverture. Plusieurs plages par jour possibles (pause déjeuner).
+/// jourSemaine : 1 = lundi … 7 = dimanche (ISO 8601).
+model PlageOuverture {
+  id           Int @id @default(autoincrement())
+  jourSemaine  Int
+  debutMinutes Int // ex. 600 = 10:00
+  finMinutes   Int // ex. 1200 = 20:00
+
+  @@index([jourSemaine])
+}
+
+/// Temps de battement (nettoyage, préparation) ajouté après chaque soin,
+/// selon le jour de la semaine.
+model BattementJour {
+  jourSemaine Int @id
+  minutes     Int
+}
+
+/// Période bloquée manuellement par le praticien (congés, formation…).
+model CreneauBloque {
+  id        String   @id @default(uuid())
+  debut     DateTime
+  fin       DateTime
+  motif     String?  @db.VarChar(255)
+  adminId   String?
+  admin     Admin?   @relation(fields: [adminId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+
+  @@index([debut, fin])
+}
+
+// ─── Catalogue ───────────────────────────────────────────────────────────────
+
+model Soin {
+  id            Int           @id @default(autoincrement())
+  slug          String        @unique
+  categorie     String
+  nom           String
+  dureeMinutes  Int
+  prixTTCCents  Int
+  description   String?       @db.Text
+  actif         Boolean       @default(true)
+  ordre         Int           @default(0)
+  reservations  Reservation[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([actif, categorie])
+}
+
+// ─── Clients et réservations ─────────────────────────────────────────────────
+
+model Client {
+  id              String        @id @default(uuid())
+  email           String        @unique
+  nom             String
+  telephone       String
+  newsletterOptIn Boolean       @default(false)
+  reservations    Reservation[]
+  abonnements     Abonnement[]
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+}
+
+enum StatutReservation {
+  EN_ATTENTE // créée, paiement non confirmé
+  PAYE       // paiement confirmé (Stripe, sur place ou 100 % bon cadeau)
+  ANNULEE
+}
+
+enum ModePaiement {
+  EN_LIGNE
+  SUR_PLACE
+}
+
+enum AnnulePar {
+  CLIENT
+  ADMIN
+  SYSTEME // ex. session de paiement Stripe expirée
+}
+
+model Reservation {
+  id                String            @id @default(uuid())
+  reference         String            @unique // RES-482910
+  clientId          String
+  client            Client            @relation(fields: [clientId], references: [id])
+  soinId            Int
+  soin              Soin              @relation(fields: [soinId], references: [id])
+
+  // Instantané du soin au moment de la réservation (le catalogue peut évoluer).
+  soinNom           String
+  dureeSoinMinutes  Int
+  battementMinutes  Int
+
+  debut             DateTime // début du soin (UTC)
+  fin               DateTime // fin du soin (UTC)
+  finBlocage        DateTime // fin du soin + battement : la table est bloquée jusque-là
+
+  // Coordonnées saisies pour CETTE réservation.
+  contactNom        String
+  contactTelephone  String
+
+  prixTTCCents      Int // prix du soin
+  montantBonCents   Int @default(0) // part couverte par un bon cadeau
+  minutesAbonnement Int @default(0) // minutes décomptées d'un abonnement (soin réglé par l'abonnement)
+  resteAPayerCents  Int // prix - bon
+
+  modePaiement      ModePaiement
+  statut            StatutReservation @default(EN_ATTENTE)
+
+  /// Réservation en ligne non payée : le créneau n'est bloqué que jusqu'à cette
+  /// date. Null = blocage sans limite (paiement sur place, ou déjà payée).
+  expireLe          DateTime?
+  stripeSessionId   String?           @unique
+
+  payeLe            DateTime?
+  annuleLe          DateTime?
+  annulePar         AnnulePar?
+
+  utilisationsBon   UtilisationBon[]
+  utilisationsAbonnement UtilisationAbonnement[]
+  paiements         Paiement[]
+  factures          Facture[]
+
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  @@index([statut, debut])
+  @@index([debut, finBlocage])
+  @@index([clientId])
+}
+
+// ─── Bons cadeaux ────────────────────────────────────────────────────────────
+
+enum StatutBonCadeau {
+  EN_ATTENTE // achat en cours, paiement non confirmé : aucun code émis
+  PAYE       // code émis, utilisable jusqu'à expiration
+  ANNULE
+}
+
+model BonCadeau {
+  id                  String          @id @default(uuid())
+  referenceAchat      String          @unique // BON-XXXXXX, pour le suivi de commande
+  /// Code secret utilisable en caisse. NULL tant que le paiement n'est pas confirmé.
+  code                String?         @unique
+  montantInitialCents Int
+  soldeCents          Int
+  dateExpiration      DateTime?       // fixée à l'émission du code
+  message             String?         @db.Text
+
+  acheteurNom         String
+  acheteurEmail       String
+  destinataireNom     String
+  /// Adresse à laquelle le bon est envoyé (destinataire ou acheteur).
+  destinataireEmail   String
+
+  statut              StatutBonCadeau @default(EN_ATTENTE)
+  stripeSessionId     String?         @unique
+  payeLe              DateTime?
+
+  utilisations        UtilisationBon[]
+  paiements           Paiement[]
+  factures            Facture[]
+
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+}
+
+enum StatutUtilisationBon {
+  RESERVEE // montant mis de côté pour une réservation en attente de paiement
+  DEBITEE  // montant effectivement déduit du solde (paiement confirmé)
+  LIBEREE  // réservation annulée ou expirée avant paiement : montant rendu disponible
+}
+
+/// Historique des utilisations d'un bon. Les lignes RESERVEE empêchent la double
+/// dépense : solde disponible = soldeCents - somme(RESERVEE).
+model UtilisationBon {
+  id            String               @id @default(uuid())
+  bonCadeauId   String
+  bonCadeau     BonCadeau            @relation(fields: [bonCadeauId], references: [id])
+  reservationId String
+  reservation   Reservation          @relation(fields: [reservationId], references: [id])
+  montantCents  Int
+  statut        StatutUtilisationBon @default(RESERVEE)
+  createdAt     DateTime             @default(now())
+  debiteLe      DateTime?
+  libereLe      DateTime?
+
+  @@unique([bonCadeauId, reservationId])
+  @@index([bonCadeauId, statut])
+}
+
+// ─── Abonnements ─────────────────────────────────────────────────────────────
+
+/// Formule vendue (ex. 10 h pour 600 €). Modifiable sans toucher aux abonnements déjà vendus.
+model FormuleAbonnement {
+  id           Int          @id @default(autoincrement())
+  slug         String       @unique
+  nom          String
+  minutes      Int
+  prixTTCCents Int
+  validiteMois Int          @default(12)
+  actif        Boolean      @default(true)
+  ordre        Int          @default(0)
+  abonnements  Abonnement[]
+}
+
+enum StatutAbonnement {
+  EN_ATTENTE // demandé en ligne, à régler au salon : inutilisable
+  ACTIF      // payé au salon : utilisable jusqu'à dateExpiration
+  ANNULE
+}
+
+/// Abonnement nominatif : utilisable avec sa référence ET l'email de son titulaire.
+model Abonnement {
+  id                 String           @id @default(uuid())
+  reference          String           @unique // ABO-XXXXXX
+  formuleId          Int
+  formule            FormuleAbonnement @relation(fields: [formuleId], references: [id])
+  // Instantané de la formule au moment de la souscription.
+  formuleNom         String
+  minutesTotal       Int
+  minutesRestantes   Int
+  prixTTCCents       Int
+
+  clientId           String
+  client             Client           @relation(fields: [clientId], references: [id])
+  titulaireNom       String
+  titulaireTelephone String
+
+  statut             StatutAbonnement @default(EN_ATTENTE)
+  dateActivation     DateTime?
+  dateExpiration     DateTime?
+  annuleLe           DateTime?
+
+  utilisations       UtilisationAbonnement[]
+  paiements          Paiement[]
+  factures           Facture[]
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  @@index([clientId])
+  @@index([statut])
+}
+
+enum StatutUtilisationAbonnement {
+  DEBITEE    // minutes décomptées pour une réservation
+  RECREDITEE // réservation annulée : minutes rendues
+}
+
+model UtilisationAbonnement {
+  id            String                      @id @default(uuid())
+  abonnementId  String
+  abonnement    Abonnement                  @relation(fields: [abonnementId], references: [id])
+  reservationId String
+  reservation   Reservation                 @relation(fields: [reservationId], references: [id])
+  minutes       Int
+  statut        StatutUtilisationAbonnement @default(DEBITEE)
+  createdAt     DateTime                    @default(now())
+  recrediteLe   DateTime?
+
+  @@unique([abonnementId, reservationId])
+}
+
+// ─── Paiements et factures ───────────────────────────────────────────────────
+
+enum MoyenPaiement {
+  CARTE_STRIPE
+  SUR_PLACE
+  BON_CADEAU
+  ABONNEMENT
+}
+
+model Paiement {
+  id                    String        @id @default(uuid())
+  moyen                 MoyenPaiement
+  montantCents          Int
+  reservationId         String?
+  reservation           Reservation?  @relation(fields: [reservationId], references: [id])
+  bonCadeauId           String?
+  bonCadeau             BonCadeau?    @relation(fields: [bonCadeauId], references: [id])
+  abonnementId          String?
+  abonnement            Abonnement?   @relation(fields: [abonnementId], references: [id])
+  stripePaymentIntentId String?       @unique
+  /// Admin ayant validé l'encaissement sur place.
+  valideParAdminId      String?
+  validePar             Admin?        @relation(fields: [valideParAdminId], references: [id], onDelete: SetNull)
+  facture               Facture?
+  createdAt             DateTime      @default(now())
+
+  @@index([reservationId])
+  @@index([bonCadeauId])
+  @@index([abonnementId])
+}
+
+/// Numérotation des factures : un compteur par année, incrémenté sous verrou
+/// dans la même transaction que la création de la facture → aucun trou,
+/// aucun doublon (contrairement à AUTO_INCREMENT).
+model CompteurFacture {
+  annee   Int @id
+  dernier Int @default(0)
+}
+
+model Facture {
+  id                   String       @id @default(uuid())
+  numero               String       @unique // FAC-2026-0001
+  annee                Int
+  sequence             Int
+
+  paiementId           String       @unique
+  paiement             Paiement     @relation(fields: [paiementId], references: [id])
+  reservationId        String?
+  reservation          Reservation? @relation(fields: [reservationId], references: [id])
+  bonCadeauId          String?
+  bonCadeau            BonCadeau?   @relation(fields: [bonCadeauId], references: [id])
+  abonnementId         String?
+  abonnement           Abonnement?  @relation(fields: [abonnementId], references: [id])
+
+  libelle              String
+  clientNom            String
+  clientEmail          String
+
+  /// Prix total de la prestation et part réglée par bon cadeau (information).
+  prestationTTCCents   Int
+  deductionBonCents    Int          @default(0)
+
+  /// Montants facturés pour CE paiement.
+  tauxTvaBps           Int          // 2000 = 20,00 % ; 0 si franchise
+  montantHTCents       Int
+  montantTVACents      Int
+  montantTTCCents      Int
+  mentionTva           String?      // ex. "TVA non applicable, art. 293 B du CGI"
+
+  createdAt            DateTime     @default(now())
+
+  @@unique([annee, sequence])
+  @@index([reservationId])
+  @@index([bonCadeauId])
+  @@index([abonnementId])
+}
+
+/// Idempotence des webhooks Stripe : un événement n'est traité qu'une fois.
+model StripeEvent {
+  id        String   @id // evt_...
+  type      String
+  traiteLe  DateTime @default(now())
+}
+
+// ─── Emails (outbox transactionnelle) ────────────────────────────────────────
+
+enum StatutEmail {
+  EN_ATTENTE
+  ENVOYE
+  ECHEC // abandonné après le nombre maximum de tentatives
+}
+
+/// Les emails sont écrits dans la même transaction que l'événement métier,
+/// puis envoyés par une tâche planifiée : pas d'email perdu si le SMTP tombe,
+/// pas d'email envoyé pour une transaction annulée.
+model EmailOutbox {
+  id              String      @id @default(uuid())
+  type            String
+  destinataire    String
+  payload         Json
+  statut          StatutEmail @default(EN_ATTENTE)
+  tentatives      Int         @default(0)
+  prochainEssai   DateTime    @default(now())
+  derniereErreur  String?     @db.Text
+  envoyeLe        DateTime?
+  createdAt       DateTime    @default(now())
+
+  @@index([statut, prochainEssai])
+}
+
+// ─── Administration ──────────────────────────────────────────────────────────
+
+model Admin {
+  id                  String          @id @default(uuid())
+  email               String          @unique
+  nom                 String?
+  passwordHash        String
+  /// Double authentification (TOTP) : secret chiffré (AES-256-GCM).
+  totpSecret          String?         @db.Text
+  /// Secret généré pendant l'activation, en attente de confirmation par un premier code.
+  totpSecretEnAttente String?         @db.Text
+  totpActif           Boolean         @default(false)
+  /// Dernier pas de temps TOTP accepté : un même code ne peut pas servir deux fois.
+  totpDernierPas      Int?
+  echecsConnexion     Int             @default(0)
+  verrouilleJusqua    DateTime?
+  creneauxBloques     CreneauBloque[]
+  paiementsValides    Paiement[]
+  connexions          ConnexionAdmin[]
+  actions             JournalAction[]
+  createdAt           DateTime        @default(now())
+}
+
+/// Journal des tentatives de connexion à l'espace praticien.
+model ConnexionAdmin {
+  id         String   @id @default(uuid())
+  adminId    String?
+  admin      Admin?   @relation(fields: [adminId], references: [id], onDelete: SetNull)
+  email      String
+  ip         String
+  userAgent  String?  @db.VarChar(400)
+  succes     Boolean
+  /// MOT_DE_PASSE, CODE_2FA, VERROUILLE, OK...
+  motif      String
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([adminId, succes, ip])
+}
+
+/// Journal des actions sensibles réalisées depuis l'espace praticien.
+model JournalAction {
+  id        String   @id @default(uuid())
+  adminId   String?
+  admin     Admin?   @relation(fields: [adminId], references: [id], onDelete: SetNull)
+  action    String
+  cible     String?
+  details   Json?
+  ip        String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}

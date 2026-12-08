@@ -1,126 +1,185 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Backend – cabinet de massage
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+API NestJS 12 + Prisma 6 + MySQL 8 : planning, réservations, bons cadeaux, paiements Stripe, factures, emails et administration. Un praticien, une table.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+**Configuration actuelle du cabinet** : réservations payées **uniquement sur place** (`RESERVATION_PAIEMENT_EN_LIGNE=false`), ou par bon cadeau, ou décomptées d'un **abonnement annuel** (5 h / 300 €, 10 h / 600 €, payé au salon) ; **bons cadeaux payés en ligne** (Stripe) ; **pas de TVA** (`TVA_MODE=FRANCHISE`, mention art. 293 B sur les factures) ; ouverture **11:00–19:30**. Le paiement en ligne des réservations reste implémenté et testé : il s'active en passant la variable à `true`.
 
-## Description
+## Prérequis
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+- **Node.js ≥ 24.9** (NestJS 12 est en ESM ; Jest n'accepte de le charger qu'à partir de Node 24.9 pour les tests. L'application démarre dès Node 22.12.)
+- MySQL 8
+- Un compte Stripe (mode test) et la [Stripe CLI](https://docs.stripe.com/stripe-cli) pour recevoir les webhooks en local
 
-## Project setup
+## Lancement
 
 ```bash
-$ npm install
+cd backend
+npm install
+cp .env.example .env          # puis remplir les valeurs (voir le fichier)
+npx prisma migrate dev        # crée/maj les tables (la base est créée si elle n'existe pas)
+npm run db:seed               # cabinet, horaires, battements, catalogue, compte admin
+npm run start:dev             # http://localhost:3000/api/health
 ```
 
-## Compile and run the project
+Webhooks Stripe en local (dans un second terminal) :
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+stripe login
+stripe listen --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired --forward-to localhost:3000/api/stripe/webhook
+# copier le secret whsec_… affiché dans STRIPE_WEBHOOK_SECRET, puis relancer l'API
 ```
 
-## Run tests
+Production : `npm run build && npm run db:deploy && npm run start:prod`. Dans le Dashboard Stripe, créer un endpoint webhook vers `https://VOTRE_API/api/stripe/webhook` avec les événements `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`.
+
+**Les tables se gèrent uniquement via Prisma** (`prisma/schema.prisma` + `npx prisma migrate dev --name description_du_changement`). MySQL Workbench sert à consulter les données, pas à modifier la structure : sinon le schéma et la base divergent.
+
+## Espace praticien
+
+Interface : `/log` (connexion) puis `/espace` sur le site. Utilisable sur téléphone.
+
+- **Connexion** : email + mot de passe, puis code à 6 chiffres d'une application d'authentification (Google Authenticator, Microsoft Authenticator…). À la première connexion, la double authentification est **obligatoire** : un QR code s'affiche à scanner.
+- **Protections** : verrouillage 15 min après 5 échecs (mot de passe ou code) avec email d'alerte ; email d'alerte à chaque connexion depuis une nouvelle adresse IP ; un code ne peut servir qu'une fois ; secrets 2FA chiffrés en base (AES-256-GCM) ; journal de toutes les tentatives et des actions sensibles (encaissements, annulations, blocages, activations, exports).
+- **Écrans** : Aujourd'hui · Planning (jour/semaine, encaisser, annuler, bloquer une période) · Clients (historique, badge « régulier » à partir de 3 séances) · Abonnements (activer à l'encaissement, soldes) · Ventes (livre des recettes, export Excel et PDF, factures) · Bons cadeaux · Sécurité (journaux).
+
+### Outil de secours (sur le serveur)
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+npm run admin -- liste
+npm run admin -- creer <email>              # nouveau compte (demande le mot de passe)
+npm run admin -- mot-de-passe <email>
+npm run admin -- reinitialiser-2fa <email>  # téléphone perdu : nouveau QR code à la prochaine connexion
+npm run admin -- debloquer <email>
 ```
 
-## Deployment
+Ces opérations sont volontairement impossibles depuis le site : si la 2FA pouvait être désactivée en ligne, elle ne protégerait plus rien.
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+## Tests
 
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+npm test                      # unitaires (calcul des créneaux, TVA, codes) – sans base
+npm run test:e2e -- --runInBand   # intégration contre MySQL (DATABASE_URL_TEST, base dédiée, vidée)
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+Couverture : chevauchements en concurrence réelle (20 requêtes simultanées), battement, blocages, déplacement (battement recalculé), annulation (créneau libéré immédiatement), expiration du paiement en ligne, webhooks (signature, rejeu, doublons, montant incohérent, paiement tardif → remboursement), bons cadeaux (émission, vérification, débit après paiement, double dépense simultanée, libération), numérotation des factures sous concurrence, routes admin.
 
-## Observability
+## Architecture
 
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
-
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
-
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
-
-This project is already instrumented. To connect it, run this and approve the code it prints at [observe.nestjs.com/link](https://observe.nestjs.com/link) - signing up for free if you have no account:
-
-```bash
-$ npx @nestjs/observe link
+```
+src/
+  config/        variables d'environnement validées au démarrage
+  prisma/        client, transactions READ COMMITTED, verrous (planning, bon cadeau)
+  common/        dates (fuseau du cabinet), montants (centimes, TVA), codes aléatoires
+  planning/      calcul pur des créneaux + vérification sous verrou
+  reservations/  création, accès client, déplacement, annulation, expiration
+  bons-cadeaux/  achat, vérification, mise de côté / débit / libération du solde
+  abonnements/   souscription, activation au salon, décompte et recrédit des minutes
+  paiements/     Stripe Checkout, webhooks idempotents, transitions de paiement
+  factures/      numérotation continue, PDF
+  emails/        outbox transactionnelle + envoi SMTP avec retries
+  admin/         login JWT, planning, paiements sur place, blocages, historiques
+  auth/          guards JWT admin / client (secrets et audiences distincts)
 ```
 
-It writes the app key and secret into `.env` and makes every `nest start` script (`start`, `start:dev`, `start:debug`) load it. In production, set `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment instead.
+### Garanties clés
 
-Or do it by hand: create an application and an API key at [observe.nestjs.com](https://observe.nestjs.com), and set the pair as `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment the app runs in.
+| Problème | Solution |
+|---|---|
+| Deux clients réservent le même créneau au même instant | Toute écriture sur le planning commence par `SELECT … FOR UPDATE` sur la ligne `Cabinet` : les réservations sont sérialisées, puis le chevauchement est vérifié sous ce verrou (READ COMMITTED). Simple et sûr pour une seule table. |
+| Période bloquée | `[debut, finBlocage)` = soin + battement du jour. Le soin doit finir avant la fermeture ; le battement peut déborder. |
+| Créneau bloqué par un paiement en ligne abandonné | `expireLe` = expiration de la session Stripe (30 min) + 15 min. Passé ce délai le créneau est libre ; un job et le webhook `checkout.session.expired` passent la réservation en ANNULEE. |
+| Paiement déclaré réussi par le navigateur | Seul le webhook signé (ou un admin, pour le paiement sur place) passe en PAYE. `success_url` n'affiche qu'un statut. |
+| Webhook reçu plusieurs fois | L'id d'événement est inséré dans `StripeEvent` dans la même transaction que son traitement (clé primaire). Transitions `updateMany WHERE statut = EN_ATTENTE`. |
+| Paiement reçu après expiration, créneau repris | Réservation annulée, remboursement Stripe automatique (clé d'idempotence). |
+| Double utilisation des heures d'un abonnement | Ligne de l'abonnement verrouillée (`FOR UPDATE`) dans la transaction de réservation ; décrément conditionnel `minutesRestantes >= durée`. |
+| Double dépense d'un bon | Montant « mis de côté » (`UtilisationBon RESERVEE`) sous verrou du bon ; solde disponible = solde − mises de côté. Débit réel au paiement confirmé. |
+| Numéros de facture | Compteur par année verrouillé et incrémenté dans la transaction de confirmation : ni trou ni doublon (contrairement à `AUTO_INCREMENT`). |
+| Email perdu / envoyé pour une transaction annulée | Outbox écrite dans la transaction métier, envoyée par un job toutes les 30 s, 8 tentatives avec délai croissant. |
+| Montants | Centimes entiers partout ; HT = arrondi(TTC / (1 + taux)), TVA = TTC − HT. |
+| Fuseau horaire | Stockage UTC, calculs dans `CABINET_TIMEZONE` à partir de l'heure murale (changements d'heure gérés). |
 
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
+### Statuts
 
-## Resources
+- Réservation : `EN_ATTENTE` → `PAYE` | `ANNULEE`. Paiement sur place : reste `EN_ATTENTE` (RDV confirmé) jusqu'à validation par l'admin.
+- Bon cadeau : `EN_ATTENTE` (aucun code) → `PAYE` (code émis) | `ANNULE`.
+- Utilisation de bon : `RESERVEE` → `DEBITEE` | `LIBEREE`.
+- Abonnement : `EN_ATTENTE` (demandé, inutilisable) → `ACTIF` (réglé au salon, 12 mois) | `ANNULE`. Utilisation : `DEBITEE` → `RECREDITEE` si la séance est annulée.
 
-Check out a few resources that may come in handy when working with NestJS:
+### Abonnements
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+Demande en ligne (`POST /abonnements`) → email avec la référence `ABO-XXXXXX` → règlement au salon → l'admin valide (`POST /admin/abonnements/:reference/valider-paiement`) : activation pour 12 mois, facture, email. Pour réserver, le client fournit `referenceAbonnement` + l'email du titulaire : la durée du soin est décomptée immédiatement et la séance est PAYE (aucune facture de séance : l'abonnement a été facturé à l'activation). Non cumulable avec un bon cadeau sur la même séance. Le RDV doit avoir lieu avant l'expiration.
 
-## Support
+## API
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+Préfixe : `/api`. Corps et réponses en JSON. Montants en **centimes**, dates `AAAA-MM-JJ`, heures `HH:MM` (heure locale du cabinet). Les champs non documentés sont refusés (400).
 
-## Stay in touch
+### Public
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+| Méthode | Route | Description |
+|---|---|---|
+| GET | `/health` | État de l'API et de la base |
+| GET | `/soins` | Catalogue actif |
+| GET | `/disponibilites?date=&soinId=` | Créneaux libres `{ creneaux: [{ heure, debut }] }` |
+| POST | `/reservations` | Créer une réservation (10/min/IP) |
+| GET | `/reservations/statut-paiement?session_id=` | Statut après retour Stripe |
+| POST | `/reservations/acces` | `{ reference, email }` → `{ accessToken, reservation }` (5/min/IP) |
+| GET | `/reservations/moi` | 🔑 client – détail |
+| GET | `/reservations/moi/disponibilites?date=` | 🔑 client – créneaux pour un déplacement |
+| POST | `/reservations/moi/deplacer` | 🔑 client – `{ date, heure }` |
+| POST | `/reservations/moi/annuler` | 🔑 client |
+| GET | `/abonnements/formules` | Formules d'abonnement |
+| POST | `/abonnements` | Demande d'abonnement `{ formuleId, nom, email, telephone, acceptCgv }` (5/min/IP) |
+| POST | `/abonnements/verifier` | `{ reference, email, soinId? }` → solde, validité, utilisable pour ce soin (10/min/IP) |
+| POST | `/bons-cadeaux` | Acheter un bon → `{ referenceAchat, checkoutUrl }` (5/min/IP) |
+| POST | `/bons-cadeaux/verifier` | `{ code, soinId }` → montant utilisable (10/min/IP) |
+| GET | `/bons-cadeaux/statut-paiement?session_id=` | Statut après retour Stripe |
+| POST | `/stripe/webhook` | Webhooks Stripe (signature obligatoire) |
 
-## License
+`POST /reservations` :
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+```json
+{
+  "soinId": 3, "date": "2027-01-12", "heure": "14:00",
+  "nom": "Jeanne Martin", "email": "jeanne@exemple.fr", "telephone": "06 12 34 56 78",
+  "newsletterOptIn": true, "codeCadeau": "ABCD-EFGH-JKMN", "referenceAbonnement": null,
+  "acceptCgv": true
+}
+```
+
+`modePaiement` est optionnel (`SUR_PLACE` par défaut) ; `EN_LIGNE` est refusé (400) tant que `RESERVATION_PAIEMENT_EN_LIGNE=false`.
+
+Réponse `201` : `{ reservation: {...}, checkoutUrl }`. `checkoutUrl` vaut `null` pour un paiement sur place ou une réservation entièrement couverte par un bon. Sinon, rediriger le navigateur vers cette URL. `409` : créneau indisponible. `400` + `raison` (`INVALIDE`, `EXPIRE`, `SOLDE_EPUISE`) : bon non utilisable.
+
+🔑 client : en-tête `Authorization: Bearer <accessToken>` obtenu via `/reservations/acces` (valable 30 min). Modification ou annulation impossible moins de `DELAI_MODIFICATION_HEURES` avant le RDV.
+
+### Administration (🔐 `Authorization: Bearer <token admin>`)
+
+| Méthode | Route | Description |
+|---|---|---|
+| POST | `/admin/auth/login` | `{ email, password }` → `{ accessToken }` (5/min/IP) |
+| GET | `/admin/planning?du=&au=&inclureAnnulees=` | RDV (avec coordonnées client) + blocages, 3 mois max |
+| GET | `/admin/reservations/:reference` | Détail complet (bons, paiements, factures) |
+| POST | `/admin/reservations/:reference/valider-paiement` | Encaissement sur place → PAYE + facture |
+| POST | `/admin/reservations/:reference/annuler` | Annulation |
+| GET | `/admin/blocages?du=&au=` | Périodes bloquées |
+| POST | `/admin/blocages` | `{ dateDebut, heureDebut, dateFin, heureFin, motif? }` (409 si des RDV existent) |
+| DELETE | `/admin/blocages/:id` | Supprimer un blocage |
+| GET | `/admin/factures?annee=&page=` | Historique des factures (50/page) |
+| GET | `/admin/factures/:id/pdf` | PDF de la facture |
+| GET | `/admin/bons-cadeaux?statut=&page=` | Bons et soldes |
+| GET | `/admin/bons-cadeaux/:id` | Bon + historique des utilisations |
+| GET | `/admin/abonnements?statut=&page=` | Abonnements et soldes |
+| GET | `/admin/abonnements/:reference` | Abonnement + séances décomptées, paiements, factures |
+| POST | `/admin/abonnements/:reference/valider-paiement` | Règlement au salon → ACTIF 12 mois + facture |
+| POST | `/admin/abonnements/:reference/annuler` | Annuler une demande non réglée |
+
+## Variables d'environnement
+
+Toutes sont décrites dans [`.env.example`](.env.example). L'API refuse de démarrer si une variable obligatoire manque : `DATABASE_URL`, `FRONTEND_URL`, `JWT_ADMIN_SECRET`, `JWT_CLIENT_SECRET`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `MAIL_FROM`.
+
+## Points à valider côté métier
+
+- **TVA** : franchise (`TVA_MODE=FRANCHISE`). En cas de dépassement des seuils de la franchise, passer à `ASSUJETTI` : le bon cadeau est alors traité comme un bon à usage unique (TVA collectée à la vente), à faire valider par l'expert-comptable.
+- **Annulation d'une réservation déjà payée** : statut ANNULEE et créneau libéré, mais **ni remboursement Stripe ni recrédit du bon automatiques** (politique commerciale à définir).
+- **Horaires et battements** : 11:00–19:30 du mardi au samedi dans le seed, battement 15 min (20 le samedi). Modifiables dans les tables `PlageOuverture` et `BattementJour`. Le seed ne recrée pas les horaires s'il en existe déjà.
+- **Catalogue** : la carte du salon est dans `prisma/seed.ts` (`CATALOGUE`, `FORMULES_ABONNEMENT`). Modifier un prix = modifier ce fichier puis `npm run db:seed` (met à jour les prix, retire les soins absents). Le front lit la carte depuis l'API : aucun prix n'est écrit dans le front.
+- **Remboursement d'un abonnement réglé** : non automatisé, à définir (article 8 des CGV, à compléter).

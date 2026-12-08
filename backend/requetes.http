@@ -1,0 +1,170 @@
+### ─────────────────────────────────────────────────────────────────────────
+### Tests manuels de l'API, à exécuter dans l'ordre.
+### VS Code : installer l'extension « REST Client » (Huachao Mao),
+### puis cliquer sur « Send Request » au-dessus de chaque requête.
+### Le backend doit tourner : npm run start:dev
+### ─────────────────────────────────────────────────────────────────────────
+
+@base = http://localhost:3000/api
+# Un jour d'ouverture (mardi à samedi) à plus de 24 h d'aujourd'hui :
+@date = 2026-12-16
+@email = test.client@example.fr
+# Doivent correspondre à ADMIN_EMAIL / ADMIN_PASSWORD du .env (avant le seed)
+@adminEmail = admin@example.fr
+@adminPassword = remplace-moi-123
+
+### 1. L'API et la base répondent
+GET {{base}}/health
+
+### 2. Catalogue (note un "id" pour la suite)
+GET {{base}}/soins
+
+### 3. Créneaux libres pour le soin 2 (adapter soinId) à la date choisie
+GET {{base}}/disponibilites?date={{date}}&soinId=2
+
+### 4. Réserver (paiement au salon). Copier une heure renvoyée par la requête 3.
+# @name creer
+POST {{base}}/reservations
+Content-Type: application/json
+
+{
+  "soinId": 2,
+  "date": "{{date}}",
+  "heure": "14:00",
+  "nom": "Client Test",
+  "email": "{{email}}",
+  "telephone": "06 12 34 56 78",
+  "newsletterOptIn": true,
+  "acceptCgv": true
+}
+
+### 5. Rejouer la requête 4 telle quelle → doit répondre 409 (créneau pris).
+### Relancer la 3 → 14:00 a disparu, ainsi que les créneaux qui chevauchent le soin + battement.
+
+### 6. Paiement en ligne → doit répondre 400 « uniquement au cabinet »
+POST {{base}}/reservations
+Content-Type: application/json
+
+{
+  "soinId": 2, "date": "{{date}}", "heure": "16:00",
+  "nom": "Client Test", "email": "{{email}}", "telephone": "06 12 34 56 78",
+  "newsletterOptIn": false, "modePaiement": "EN_LIGNE", "acceptCgv": true
+}
+
+### 7. Espace client : référence + email → jeton
+# @name acces
+POST {{base}}/reservations/acces
+Content-Type: application/json
+
+{
+  "reference": "{{creer.response.body.reservation.reference}}",
+  "email": "{{email}}"
+}
+
+### 8. Mauvais email → 401 avec un message neutre
+POST {{base}}/reservations/acces
+Content-Type: application/json
+
+{ "reference": "{{creer.response.body.reservation.reference}}", "email": "pirate@example.fr" }
+
+### 9. Voir sa réservation
+GET {{base}}/reservations/moi
+Authorization: Bearer {{acces.response.body.accessToken}}
+
+### 10. Créneaux disponibles pour un déplacement
+GET {{base}}/reservations/moi/disponibilites?date={{date}}
+Authorization: Bearer {{acces.response.body.accessToken}}
+
+### 11. Déplacer à 17:00 (choisir une heure renvoyée par la 10)
+POST {{base}}/reservations/moi/deplacer
+Authorization: Bearer {{acces.response.body.accessToken}}
+Content-Type: application/json
+
+{ "date": "{{date}}", "heure": "17:00" }
+
+### ── Administration ─────────────────────────────────────────────────────
+
+### 12. Connexion admin
+# @name admin
+POST {{base}}/admin/auth/login
+Content-Type: application/json
+
+{ "email": "{{adminEmail}}", "password": "{{adminPassword}}" }
+
+### 13. Planning du jour (avec les coordonnées des clients)
+GET {{base}}/admin/planning?du={{date}}&au={{date}}
+Authorization: Bearer {{admin.response.body.accessToken}}
+
+### 14. Sans jeton → 401
+GET {{base}}/admin/planning?du={{date}}&au={{date}}
+
+### 15. Valider l'encaissement au salon → PAYE + facture FAC-2026-0001 (sans TVA)
+POST {{base}}/admin/reservations/{{creer.response.body.reservation.reference}}/valider-paiement
+Authorization: Bearer {{admin.response.body.accessToken}}
+
+### 16. Historique des factures (copier un "id" pour la 17)
+# @name factures
+GET {{base}}/admin/factures
+Authorization: Bearer {{admin.response.body.accessToken}}
+
+### 17. PDF de la première facture (REST Client l'affiche ; sinon « Save Response »)
+GET {{base}}/admin/factures/{{factures.response.body.items[0].id}}/pdf
+Authorization: Bearer {{admin.response.body.accessToken}}
+
+### 18. Bloquer une période → les créneaux disparaissent de la requête 3
+POST {{base}}/admin/blocages
+Authorization: Bearer {{admin.response.body.accessToken}}
+Content-Type: application/json
+
+{ "dateDebut": "{{date}}", "heureDebut": "11:00", "dateFin": "{{date}}", "heureFin": "13:00", "motif": "Test" }
+
+### 19. Bloquer sur un RDV existant → 409 avec la liste des références
+POST {{base}}/admin/blocages
+Authorization: Bearer {{admin.response.body.accessToken}}
+Content-Type: application/json
+
+{ "dateDebut": "{{date}}", "heureDebut": "16:00", "dateFin": "{{date}}", "heureFin": "19:00" }
+
+### 20. Annuler la réservation (admin) → ANNULEE, créneau de nouveau visible en 3
+POST {{base}}/admin/reservations/{{creer.response.body.reservation.reference}}/annuler
+Authorization: Bearer {{admin.response.body.accessToken}}
+
+### 21. Bons cadeaux et soldes
+GET {{base}}/admin/bons-cadeaux
+Authorization: Bearer {{admin.response.body.accessToken}}
+
+### ── Abonnements ────────────────────────────────────────────────────────
+
+### 22. Formules (5 h / 300 €, 10 h / 600 €)
+GET {{base}}/abonnements/formules
+
+### 23. Demande d'abonnement (client) → EN_ATTENTE, email « à régler au salon »
+# @name abo
+POST {{base}}/abonnements
+Content-Type: application/json
+
+{ "formuleId": 1, "nom": "Client Test", "email": "{{email}}", "telephone": "06 12 34 56 78", "acceptCgv": true }
+
+### 24. Solde : statut EN_ATTENTE, inutilisable
+POST {{base}}/abonnements/verifier
+Content-Type: application/json
+
+{ "reference": "{{abo.response.body.reference}}", "email": "{{email}}" }
+
+### 25. Règlement au salon validé par le praticien → ACTIF 1 an, facture, email
+POST {{base}}/admin/abonnements/{{abo.response.body.reference}}/valider-paiement
+Authorization: Bearer {{admin.response.body.accessToken}}
+
+### 26. Réserver avec l'abonnement → statut PAYE, durée décomptée (relancer la 24 : solde diminué)
+POST {{base}}/reservations
+Content-Type: application/json
+
+{
+  "soinId": 2, "date": "{{date}}", "heure": "11:00",
+  "nom": "Client Test", "email": "{{email}}", "telephone": "06 12 34 56 78",
+  "newsletterOptIn": false, "referenceAbonnement": "{{abo.response.body.reference}}", "acceptCgv": true
+}
+
+### 27. Détail admin : séances décomptées, facture
+GET {{base}}/admin/abonnements/{{abo.response.body.reference}}
+Authorization: Bearer {{admin.response.body.accessToken}}
