@@ -231,7 +231,7 @@ export function Home() {
               allowFullScreen
               loading="lazy"
               referrerPolicy="strict-origin-when-cross-origin"
-              title="Adresse Fon's Lounge"
+              title="Adresse du Salon de Fon"
             />
           ) : (
             <div className="maps-consent-placeholder">

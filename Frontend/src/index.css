@@ -249,6 +249,16 @@ body{
   object-fit: cover;
 }
 
+/* Évite le défilement horizontal sur les petits téléphones */
+.imgprez img {
+  max-width: 100%;
+  height: auto;
+}
+
+.maps-consent-placeholder {
+  box-sizing: border-box;
+}
+
 .inpresentation {
   display: flex;
   flex-direction: column;
@@ -346,6 +356,23 @@ body{
   box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
 }
 
+/* Téléphone : adresse au-dessus, carte en dessous (au lieu de côte à côte) */
+@media (max-width: 700px) {
+  .map {
+    flex-direction: column;
+    height: auto;
+  }
+  .lieu {
+    width: 100%;
+    box-sizing: border-box;
+    border-right: none;
+    border-bottom: 1px solid rgba(209, 90, 6, 0.3);
+  }
+  .gglemaps {
+    height: 300px;
+  }
+}
+
 .lieu h2 {
   color: #d15a06;
   font-size: 22px;
@@ -434,6 +461,23 @@ body{
   display: flex;
   margin-right: 10px;
   gap:10px;
+}
+
+/* Nom du salon sur une seule ligne, réduit sur téléphone */
+.welcomeHead a {
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .welcomeHead a { font-size: 20px; }
+  .imgHead img { width: 64px; }
+  .inHead { gap: 6px; margin-right: 8px; }
+  .inHead svg { width: 24px; height: 24px; }
+}
+
+@media (max-width: 380px) {
+  .welcomeHead a { font-size: 17px; }
+  .imgHead img { width: 52px; }
 }
 
 /************* log*******************/
@@ -527,6 +571,7 @@ body{
   display: flex;
   justify-content: center;
   align-items: center;
+  flex-wrap: wrap;
   gap: 25px;
   padding: 16px 20px;
 }

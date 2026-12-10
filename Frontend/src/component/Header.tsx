@@ -14,7 +14,7 @@ export function Header(){
                     </Link>
                 </div>
                 <div className="welcomeHead">
-                    <a href="/Home">Lounge</a>
+                    <a href="/Home">Le Salon de Fon</a>
                 </div>
                 <div className="inHead">
                     <Link to='/Home' className="home-icon-link" title="accueil" > 

@@ -30,7 +30,7 @@ export function Footer() {
   <button
     type="button"
     onClick={() => {
-      window.location.href = "mailto:FonCabinet@gmail.com";
+      window.location.href = "mailto:cabinetfon@gmail.com";
     }}
   >
     Contacter nous
@@ -41,7 +41,7 @@ export function Footer() {
                 {/* Bloc légal obligatoire ajouté sous ta rangée sociale */}
                 <div className="foot-legal-section">
                     <p className="foot-disclaimer">
-                        Information : Les massages proposés par Fon's Lounge sont des soins de
+                        Information : Les massages proposés par Le Salon de Fon sont des soins de
                         bien-être et de relaxation à but <strong>non thérapeutique</strong> et{' '}
                         <strong>non médical</strong> (art. L.4321-1 du Code de la santé publique).
                     </p>
@@ -61,7 +61,7 @@ export function Footer() {
                     </nav>
 
                     <p className="foot-copyright">
-                        © {new Date().getFullYear()} Fon's Lounge — 101 Rue de Sèvres, 75006 Paris •
+                        © {new Date().getFullYear()} Le Salon de Fon — 101 Rue de Sèvres, 75006 Paris •
                         Tous droits réservés • Prix affichés en euros TTC
                     </p>
                 </div>

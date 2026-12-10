@@ -49,7 +49,7 @@ export function genererIcs(nomCalendrier: string, timezone: string, evenements: 
   const lignes = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Fons Lounge//Reservations//FR',
+    'PRODID:-//Le Salon de Fon//Reservations//FR',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     `X-WR-CALNAME:${echapper(nomCalendrier)}`,

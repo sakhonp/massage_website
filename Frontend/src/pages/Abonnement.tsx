@@ -177,7 +177,7 @@ export function Abonnement() {
                         </label>
                         <label className="checkbox-row">
                             <input type="checkbox" checked={accepteNewsletter} onChange={(e) => setAccepteNewsletter(e.target.checked)} disabled={!!souscription} />
-                            <span>J'accepte de recevoir les offres privilèges et actualités de Fon's Lounge par e-mail.</span>
+                            <span>J'accepte de recevoir les offres privilèges et actualités du Salon de Fon par e-mail.</span>
                         </label>
                     </div>
 

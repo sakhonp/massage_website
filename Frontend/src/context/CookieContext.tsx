@@ -17,7 +17,7 @@ interface CookieContextType {
     saveCustomPreferences: (prefs: Omit<CookiePreferences, 'essentiels'>) => void;
 }
 
-const STORAGE_KEY = 'fonslounge_cookie_consent_v1';
+const STORAGE_KEY = 'salondefon_cookie_consent_v1';
 const SIX_MONTHS_MS = 180 * 24 * 60 * 60 * 1000;
 
 const defaultPrefs: CookiePreferences = {

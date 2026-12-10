@@ -58,7 +58,7 @@ export class AgendaService {
       this.prisma.creneauBloque.findMany({ where: { fin: { gt: du }, debut: { lt: au } }, orderBy: { debut: 'asc' } }),
     ]);
 
-    const domaine = 'fons-lounge';
+    const domaine = 'lesalondefon';
     const evenements: EvenementIcs[] = reservations.map((r) => {
       const reglement =
         r.statut === StatutReservation.PAYE

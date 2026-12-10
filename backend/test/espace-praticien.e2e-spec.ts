@@ -153,7 +153,7 @@ describe('Espace praticien : sécurité (2FA obligatoire)', () => {
     const ics = await http().get(chemin).expect(200);
     expect(ics.headers['content-type']).toMatch(/^text\/calendar/);
     expect(ics.text).toContain('BEGIN:VCALENDAR');
-    expect(ics.text).toContain(`UID:${reference}@fons-lounge`);
+    expect(ics.text).toContain(`UID:${reference}@lesalondefon`);
     expect(ics.text).toContain(body.nom);
 
     // Une réservation annulée disparaît de l'agenda.

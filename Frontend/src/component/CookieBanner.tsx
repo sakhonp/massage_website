@@ -35,7 +35,7 @@ export function CookieBanner() {
             <div className="cookie-box">
                 <h2 id="cookie-banner-title">Respect de votre vie privée</h2>
                 <p>
-                    Fon's Lounge utilise des traceurs techniques indispensables au fonctionnement de
+                    Le Salon de Fon utilise des traceurs techniques indispensables au fonctionnement de
                     votre réservation, ainsi que des services tiers (carte interactive Google Maps)
                     soumis à votre accord préalable. Votre choix est conservé pendant 6 mois.{' '}
                     <Link to="/politique-cookies" onClick={closeSettings}>

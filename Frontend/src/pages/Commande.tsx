@@ -422,7 +422,7 @@ export function Commander() {
                         <label className="checkbox-row">
                             <input type="checkbox" checked={accepteNewsletter} onChange={(e) => setAccepteNewsletter(e.target.checked)} />
                             <span>
-                                J'accepte de recevoir les offres privilèges et actualités de Fon's Lounge par e-mail (désinscription possible à tout
+                                J'accepte de recevoir les offres privilèges et actualités du Salon de Fon par e-mail (désinscription possible à tout
                                 moment en un clic).
                             </span>
                         </label>
@@ -494,7 +494,7 @@ export function Commander() {
                                     Votre numéro de réservation : <span style={{ color: '#d15a06', fontSize: '16px' }}>{reservation.reference}</span>
                                 </p>
                                 <p style={{ fontSize: '12.5px', opacity: 0.9 }}>
-                                    Conservez ce numéro : avec votre e-mail, il permet de déplacer ou d'annuler votre rendez-vous. Fon's Lounge (101 Rue
+                                    Conservez ce numéro : avec votre e-mail, il permet de déplacer ou d'annuler votre rendez-vous. Le Salon de Fon (101 Rue
                                     de Sèvres, 75006 Paris) •{' '}
                                     {reservation.minutesAbonnement > 0 ? 'réglé par abonnement' : `${euros(reservation.resteAPayerCents)} à régler au salon`}.
                                 </p>
