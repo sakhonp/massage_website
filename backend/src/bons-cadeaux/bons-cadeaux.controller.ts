@@ -8,6 +8,7 @@ import type { AppConfig } from '../config/env';
 import { genererReferenceAchatBon } from '../common/codes';
 import { addMinutes } from '../common/time';
 import { StripeService } from '../paiements/stripe.service';
+import { WebhookService } from '../paiements/webhook.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { StatutPaiementQuery } from '../reservations/dto';
 import { BonsCadeauxService } from './bons-cadeaux.service';
@@ -106,6 +107,7 @@ export class BonsCadeauxController {
     private readonly achat: AchatBonService,
     private readonly bons: BonsCadeauxService,
     private readonly prisma: PrismaService,
+    private readonly webhooks: WebhookService,
   ) {}
 
   @Post()
@@ -135,8 +137,13 @@ export class BonsCadeauxController {
   /** Statut après retour de Stripe. Le code n'est jamais renvoyé ici (envoyé par email). */
   @Get('statut-paiement')
   async statut(@Query() q: StatutPaiementQuery) {
-    const bon = await this.prisma.bonCadeau.findUnique({ where: { stripeSessionId: q.session_id } });
+    let bon = await this.prisma.bonCadeau.findUnique({ where: { stripeSessionId: q.session_id } });
     if (!bon) throw new NotFoundException('Paiement introuvable');
+    if (bon.statut === StatutBonCadeau.EN_ATTENTE) {
+      // Webhook pas encore reçu : on demande directement à Stripe.
+      await this.webhooks.synchroniserSession(q.session_id);
+      bon = (await this.prisma.bonCadeau.findUnique({ where: { id: bon.id } }))!;
+    }
     return { referenceAchat: bon.referenceAchat, statut: bon.statut };
   }
 }

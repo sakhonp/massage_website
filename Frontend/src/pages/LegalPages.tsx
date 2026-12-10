@@ -34,9 +34,11 @@ export function MentionsLegalesPage() {
 
                 <h2>2. Hébergement du site</h2>
                 <ul>
-                    <li><strong>Hébergeur :</strong> [À COMPLÉTER : ex. Vercel Inc. / Netlify / OVH SAS / Hostinger]</li>
-                    <li><strong>Adresse de l'hébergeur :</strong> [À COMPLÉTER : ex. 2 rue Kellermann, 59100 Roubaix, France]</li>
-                    <li><strong>Contact / Téléphone de l'hébergeur :</strong> [À COMPLÉTER : Numéro ou URL de contact]</li>
+                    <li><strong>Site (pages web) :</strong> Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis — vercel.com</li>
+                    <li>
+                        <strong>Serveur de réservation et base de données :</strong> Railway Corporation, 548 Market St Suite 68956, San Francisco, CA 94104,
+                        États-Unis — team@railway.com — serveurs situés dans l'Union européenne
+                    </li>
                 </ul>
 
                 <h2>3. Assurance Responsabilité Civile Professionnelle (RC Pro)</h2>
@@ -354,9 +356,9 @@ export function ConfidentialitePage() {
                     sous-traitants techniques encadrés par contrat conforme à l'article 28 du RGPD :
                 </p>
                 <ul>
-                    <li><strong>Hébergement web :</strong> [À COMPLÉTER : Nom et pays de l'hébergeur]</li>
+                    <li><strong>Hébergement web :</strong> Vercel Inc. (États-Unis) pour les pages du site ; Railway Corporation (États-Unis, serveurs dans l'Union européenne) pour les réservations et la base de données. Les transferts éventuels hors de l'Union européenne sont encadrés par les clauses contractuelles types de la Commission européenne.</li>
                     <li><strong>Prestataire de paiement sécurisé :</strong> Stripe Payments Europe Ltd. (paiement des bons cadeaux)</li>
-                    <li><strong>Routage d'e-mails transactionnels / newsletter :</strong> [À COMPLÉTER : Brevo / Resend / Mailjet]</li>
+                    <li><strong>Routage d'e-mails transactionnels / newsletter :</strong> Brevo (Sendinblue SAS, France)</li>
                     <li><strong>Cartographie (uniquement après consentement) :</strong> Google Ireland Ltd.</li>
                 </ul>
 

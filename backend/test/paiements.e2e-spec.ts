@@ -18,6 +18,7 @@ describe('Paiements, bons cadeaux, factures, admin (intégration MySQL)', () => 
   beforeEach(async () => {
     ({ soin60, soin30 } = await resetDonnees(prisma));
     stripe.sessions.clear();
+    stripe.payees.clear();
     stripe.remboursements = [];
   });
   afterAll(async () => {
@@ -96,6 +97,29 @@ describe('Paiements, bons cadeaux, factures, admin (intégration MySQL)', () => 
       expect((await prisma.reservation.findUniqueOrThrow({ where: { reference: ref } })).statut).toBe('ANNULEE');
       expect(stripe.remboursements).toEqual([`pi_${sessionId}`]);
       expect(await prisma.facture.count()).toBe(0);
+    });
+
+    it('webhook perdu : la page de retour confirme quand même en interrogeant Stripe, sans doublon ensuite', async () => {
+      await http()
+        .post('/api/bons-cadeaux')
+        .send({ montantCents: 9000, acheteurNom: 'Paul', acheteurEmail: 'paul@example.test', destinataireNom: 'Léa', destinataireEmail: 'lea@example.test', acceptCgv: true })
+        .expect(201);
+      const sessionId = [...stripe.sessions.keys()].pop()!;
+
+      // Pas encore payé chez Stripe : reste en attente.
+      expect((await http().get(`/api/bons-cadeaux/statut-paiement?session_id=${sessionId}`).expect(200)).body.statut).toBe('EN_ATTENTE');
+
+      // Payé chez Stripe, mais aucun webhook reçu (terminal « stripe listen » fermé, panne…).
+      stripe.payees.add(sessionId);
+      expect((await http().get(`/api/bons-cadeaux/statut-paiement?session_id=${sessionId}`).expect(200)).body.statut).toBe('PAYE');
+      const bon = await prisma.bonCadeau.findUniqueOrThrow({ where: { stripeSessionId: sessionId } });
+      expect(bon.code).toMatch(/^[A-Z2-9]{4}-/);
+      expect(await prisma.emailOutbox.count({ where: { type: 'BON_CADEAU_DESTINATAIRE' } })).toBe(1);
+
+      // Le webhook finit par arriver : aucun second paiement, aucune seconde facture.
+      await envoyerWebhook(app, evenementSession('checkout.session.completed', sessionId, stripe.sessions.get(sessionId)!)).expect(200);
+      expect(await prisma.paiement.count({ where: { bonCadeauId: bon.id } })).toBe(1);
+      expect(await prisma.facture.count({ where: { bonCadeauId: bon.id } })).toBe(1);
     });
 
     it('montant incohérent : refusé (500, Stripe retentera) et rien n’est validé', async () => {

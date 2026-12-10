@@ -8,6 +8,8 @@ import { AbonnementsController, AdminAbonnementsController } from './abonnements
 import { AbonnementsService } from './abonnements/abonnements.service';
 import { AdminAuthController, AdminController } from './admin/admin.controller';
 import { AdminService } from './admin/admin.service';
+import { AdminAgendaController, AgendaController } from './agenda/agenda.controller';
+import { AgendaService } from './agenda/agenda.service';
 import { AuthService } from './auth/auth.service';
 import { AdminGuard, ClientReservationGuard } from './auth/guards';
 import { JournalService } from './auth/journal.service';
@@ -60,6 +62,8 @@ const jobs = process.env.DISABLE_JOBS === 'true' ? [] : [ScheduleModule.forRoot(
     AdminController,
     AbonnementsController,
     AdminAbonnementsController,
+    AgendaController,
+    AdminAgendaController,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },
@@ -78,6 +82,7 @@ const jobs = process.env.DISABLE_JOBS === 'true' ? [] : [ScheduleModule.forRoot(
     ExpirationJob,
     AdminService,
     AbonnementsService,
+    AgendaService,
     AuthService,
     JournalService,
     VentesService,

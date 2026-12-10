@@ -11,7 +11,6 @@ export function Reservation7() {
         <CategorieSoins
             titre="Massage découverte"
             categorie="Massage découverte"
-            image="/ayurveda-thai-massage-at-spa-salon-health-care-concept.webp"
             descriptions={DESCRIPTIONS}
         />
     );

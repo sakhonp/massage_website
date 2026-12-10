@@ -13,6 +13,8 @@ export const AUD_ADMIN = 'admin';
 export const AUD_ADMIN_2FA = 'admin-2fa';
 /** Jeton intermédiaire : mot de passe validé, activation de la 2FA obligatoire (15 min). */
 export const AUD_ADMIN_ACTIVATION = 'admin-activation-2fa';
+/** « Faire confiance à cet appareil » : dispense du code 2FA pendant 30 jours (mot de passe toujours exigé). */
+export const AUD_ADMIN_APPAREIL = 'admin-appareil-confiance';
 export const AUD_CLIENT = 'client-reservation';
 
 interface RequeteAuth extends Request {

@@ -7,6 +7,10 @@
  *   npm run admin -- mot-de-passe <email>       (demande le nouveau mot de passe)
  *   npm run admin -- reinitialiser-2fa <email>  (téléphone perdu : la 2FA sera à réactiver)
  *   npm run admin -- debloquer <email>          (après trop de tentatives échouées)
+ *   npm run admin -- oublier-appareils <email>  (appareil volé : le code 2FA sera redemandé partout)
+ *
+ * Changer le mot de passe ou réinitialiser la 2FA révoque aussi tous les
+ * « appareils de confiance ».
  *
  * Volontairement absent de l'API : si la 2FA pouvait être désactivée depuis le
  * site, elle ne protégerait plus rien.
@@ -58,14 +62,14 @@ async function main() {
     case 'mot-de-passe': {
       const a = await trouver(email);
       const passwordHash = await argon2.hash(await demanderMotDePasse(), { type: argon2.argon2id });
-      await prisma.admin.update({ where: { id: a.id }, data: { passwordHash, echecsConnexion: 0, verrouilleJusqua: null } });
+      await prisma.admin.update({ where: { id: a.id }, data: { passwordHash, echecsConnexion: 0, verrouilleJusqua: null, confianceVersion: { increment: 1 } } });
       await prisma.journalAction.create({ data: { adminId: a.id, action: 'MOT_DE_PASSE_CHANGE_CLI' } });
       console.log('Mot de passe modifié.');
       break;
     }
     case 'reinitialiser-2fa': {
       const a = await trouver(email);
-      await prisma.admin.update({ where: { id: a.id }, data: { totpActif: false, totpSecret: null, totpSecretEnAttente: null, totpDernierPas: null } });
+      await prisma.admin.update({ where: { id: a.id }, data: { totpActif: false, totpSecret: null, totpSecretEnAttente: null, totpDernierPas: null, confianceVersion: { increment: 1 } } });
       await prisma.journalAction.create({ data: { adminId: a.id, action: 'REINITIALISATION_2FA_CLI' } });
       console.log('Double authentification réinitialisée : elle sera à réactiver (nouveau QR code) à la prochaine connexion.');
       break;
@@ -76,8 +80,15 @@ async function main() {
       console.log('Compte débloqué.');
       break;
     }
+    case 'oublier-appareils': {
+      const a = await trouver(email);
+      await prisma.admin.update({ where: { id: a.id }, data: { confianceVersion: { increment: 1 } } });
+      await prisma.journalAction.create({ data: { adminId: a.id, action: 'APPAREILS_OUBLIES_CLI' } });
+      console.log('Appareils de confiance révoqués : le code 2FA sera demandé à la prochaine connexion sur chaque appareil.');
+      break;
+    }
     default:
-      console.log('Commandes : liste | creer <email> | mot-de-passe <email> | reinitialiser-2fa <email> | debloquer <email>');
+      console.log('Commandes : liste | creer <email> | mot-de-passe <email> | reinitialiser-2fa <email> | debloquer <email> | oublier-appareils <email>');
   }
 }
 

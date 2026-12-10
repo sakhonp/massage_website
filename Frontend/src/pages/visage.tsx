@@ -15,7 +15,6 @@ export function Reservation5() {
         <CategorieSoins
             titre="Massage visage au Gua Sha"
             categorie="Massage visage au Gua Sha"
-            image="/ayurveda-thai-massage-at-spa-salon-health-care-concept.webp"
             descriptions={DESCRIPTIONS}
         />
     );

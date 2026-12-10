@@ -60,6 +60,24 @@ export class WebhookService {
     }
   }
 
+  /**
+   * Filet de sécurité si le webhook tarde ou s'est perdu : interroge Stripe
+   * directement (source de vérité, pas le navigateur) et applique le même
+   * traitement que le webhook. Sans risque de doublon : les transitions ne
+   * passent qu'une fois de EN_ATTENTE à PAYE, et le webhook arrivé ensuite
+   * trouve le paiement déjà enregistré.
+   */
+  async synchroniserSession(sessionId: string): Promise<void> {
+    try {
+      const session = await this.stripe.recupererSession(sessionId);
+      if (session.status !== 'complete' || session.payment_status !== 'paid') return;
+      await this.prisma.transaction((tx) => this.paiementReussi(tx, session));
+      this.logger.log(`Session ${sessionId} confirmée par interrogation directe de Stripe`);
+    } catch (e) {
+      this.logger.warn(`Synchronisation de la session ${sessionId} impossible : ${(e as Error).message}`);
+    }
+  }
+
   private paymentIntentId(session: Stripe.Checkout.Session): string {
     const pi = session.payment_intent;
     if (!pi) throw new Error(`Session ${session.id} payée sans payment_intent`);

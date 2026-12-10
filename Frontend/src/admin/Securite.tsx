@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { adminApi, dateHeure, navigateurLisible, useCharge } from './apiAdmin';
+import { adminApi, appareilConfiance, dateHeure, navigateurLisible, useCharge } from './apiAdmin';
 import { Chargement, Message, Pagination } from './composants';
 
 interface Moi {
@@ -33,6 +33,7 @@ const MOTIFS: Record<string, string> = {
     CODE_ACTIVATION_2FA: "Mauvais code (activation)",
     COMPTE_INCONNU: 'Compte inexistant',
     MOT_DE_PASSE_OK_ACTIVATION_2FA: 'Mot de passe correct, activation 2FA',
+    APPAREIL_DE_CONFIANCE: 'Connexion réussie (appareil de confiance)',
 };
 
 const ACTIONS: Record<string, string> = {
@@ -47,7 +48,31 @@ const ACTIONS: Record<string, string> = {
     ACTIVATION_2FA: 'Double authentification activée',
     REINITIALISATION_2FA_CLI: 'Double authentification réinitialisée (serveur)',
     MOT_DE_PASSE_CHANGE_CLI: 'Mot de passe changé (serveur)',
+    APPAREIL_DE_CONFIANCE: 'Appareil ajouté aux appareils de confiance (30 jours)',
+    APPAREILS_OUBLIES_CLI: 'Appareils de confiance révoqués (serveur)',
+    AGENDA_URL_GENEREE: 'Adresse de l’agenda générée',
+    AGENDA_DESACTIVE: 'Synchronisation de l’agenda désactivée',
 };
+
+/** Cet appareil est-il dispensé du code 2FA ? Permet de l'oublier (ordinateur prêté, vente du téléphone…). */
+function AppareilActuel() {
+    const [confiance, setConfiance] = useState(() => !!appareilConfiance.get());
+    if (!confiance) return null;
+    return (
+        <p className="esp-detail">
+            Cet appareil est un appareil de confiance : le code n'y est pas demandé pendant 30 jours.{' '}
+            <button
+                className="esp-btn esp-btn-discret"
+                onClick={() => {
+                    appareilConfiance.clear();
+                    setConfiance(false);
+                }}
+            >
+                Oublier cet appareil
+            </button>
+        </p>
+    );
+}
 
 export function Securite() {
     const [onglet, setOnglet] = useState<'connexions' | 'actions'>('connexions');
@@ -72,6 +97,7 @@ export function Securite() {
                 <p className="esp-detail">
                     Verrouillage automatique après 5 tentatives échouées, e-mail d'alerte en cas de blocage ou de connexion depuis un nouvel appareil ou réseau.
                 </p>
+                <AppareilActuel />
             </div>
 
             <div className="esp-segment esp-segment-large">

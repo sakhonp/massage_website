@@ -17,7 +17,6 @@ export function Reservation4() {
         <CategorieSoins
             titre="Massage Thaï aux huiles & pierres chaudes"
             categorie="Thaï aux huiles & pierres chaudes"
-            image="/ayurveda-thai-massage-at-spa-salon-health-care-concept.webp"
             descriptions={DESCRIPTIONS}
         />
     );

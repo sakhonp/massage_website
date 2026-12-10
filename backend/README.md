@@ -38,6 +38,8 @@ Production : `npm run build && npm run db:deploy && npm run start:prod`. Dans le
 Interface : `/log` (connexion) puis `/espace` sur le site. Utilisable sur téléphone.
 
 - **Connexion** : email + mot de passe, puis code à 6 chiffres d'une application d'authentification (Google Authenticator, Microsoft Authenticator…). À la première connexion, la double authentification est **obligatoire** : un QR code s'affiche à scanner.
+- **Confort** : un code reste accepté environ 1 min 30 après sa disparition de l'écran. Case « Faire confiance à cet appareil » : le code n'est plus demandé sur cet appareil pendant 30 jours (le mot de passe, toujours). Changer le mot de passe, réinitialiser la 2FA ou `oublier-appareils` révoque tous les appareils de confiance.
+- **Agenda** : onglet Agenda → adresse secrète `.ics` à laquelle s'abonnent Google Agenda, Calendrier iPhone ou Outlook (lecture seule, rendez-vous + périodes bloquées, réservations annulées retirées). Régénérer l'adresse coupe l'ancienne.
 - **Protections** : verrouillage 15 min après 5 échecs (mot de passe ou code) avec email d'alerte ; email d'alerte à chaque connexion depuis une nouvelle adresse IP ; un code ne peut servir qu'une fois ; secrets 2FA chiffrés en base (AES-256-GCM) ; journal de toutes les tentatives et des actions sensibles (encaissements, annulations, blocages, activations, exports).
 - **Écrans** : Aujourd'hui · Planning (jour/semaine, encaisser, annuler, bloquer une période) · Clients (historique, badge « régulier » à partir de 3 séances) · Abonnements (activer à l'encaissement, soldes) · Ventes (livre des recettes, export Excel et PDF, factures) · Bons cadeaux · Sécurité (journaux).
 
@@ -49,6 +51,7 @@ npm run admin -- creer <email>              # nouveau compte (demande le mot de 
 npm run admin -- mot-de-passe <email>
 npm run admin -- reinitialiser-2fa <email>  # téléphone perdu : nouveau QR code à la prochaine connexion
 npm run admin -- debloquer <email>
+npm run admin -- oublier-appareils <email>  # appareil volé : le code 2FA sera redemandé partout
 ```
 
 Ces opérations sont volontairement impossibles depuis le site : si la 2FA pouvait être désactivée en ligne, elle ne protégerait plus rien.
@@ -155,7 +158,10 @@ Réponse `201` : `{ reservation: {...}, checkoutUrl }`. `checkoutUrl` vaut `null
 
 | Méthode | Route | Description |
 |---|---|---|
-| POST | `/admin/auth/login` | `{ email, password }` → `{ accessToken }` (5/min/IP) |
+| POST | `/admin/auth/login` | `{ email, password, jetonAppareil? }` → `CONNECTE` / `CODE_2FA` / `ACTIVATION_2FA` (5/min/IP) |
+| POST | `/admin/auth/2fa` | `{ jeton, code, memoriser? }` → `{ accessToken, jetonAppareil? }` |
+| GET / POST / DELETE | `/admin/agenda` | Lire / (re)générer / désactiver l'URL secrète de l'agenda |
+| GET | `/agenda/:jeton.ics` | Flux iCalendar (public, protégé par le secret de l'URL) |
 | GET | `/admin/planning?du=&au=&inclureAnnulees=` | RDV (avec coordonnées client) + blocages, 3 mois max |
 | GET | `/admin/reservations/:reference` | Détail complet (bons, paiements, factures) |
 | POST | `/admin/reservations/:reference/valider-paiement` | Encaissement sur place → PAYE + facture |
@@ -171,6 +177,10 @@ Réponse `201` : `{ reservation: {...}, checkoutUrl }`. `checkoutUrl` vaut `null
 | GET | `/admin/abonnements/:reference` | Abonnement + séances décomptées, paiements, factures |
 | POST | `/admin/abonnements/:reference/valider-paiement` | Règlement au salon → ACTIF 12 mois + facture |
 | POST | `/admin/abonnements/:reference/annuler` | Annuler une demande non réglée |
+
+## Mise en production
+
+Le `Dockerfile` de ce dossier produit l'image de production (Railway, Render, Fly.io, VPS) : `npm ci`, `prisma generate`, build, puis au démarrage `prisma migrate deploy` et `node dist/main.js`. Une seule instance (tâches planifiées). Health check : `GET /api/health`. Après le premier déploiement, dans le shell de l'hébergeur : `npm run db:seed` puis `npm run admin -- creer <email>`.
 
 ## Variables d'environnement
 

@@ -643,3 +643,71 @@ body.esp-body {
     grid-area: auto !important;
   }
 }
+
+/* Case « faire confiance à cet appareil » (page de connexion) */
+.esp-case-bloc {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 4px 0 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.esp-case-bloc input {
+  margin-top: 3px;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--esp-orange);
+  flex-shrink: 0;
+}
+.esp-case-bloc small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--esp-doux);
+}
+
+/* Agenda */
+.esp-url-agenda {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0;
+  flex-wrap: wrap;
+}
+.esp-url-agenda input {
+  flex: 1;
+  min-width: 220px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  padding: 10px 12px;
+  border: 1px solid var(--esp-bord);
+  border-radius: 10px;
+  background: var(--esp-fond);
+  color: var(--esp-texte);
+}
+.esp-agenda-guides {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  margin-top: 16px;
+}
+.esp-agenda-guides h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+  color: var(--esp-brun);
+}
+.esp-agenda-guides ol {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.esp-carte > h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+  color: var(--esp-brun);
+}
+.esp-carte + .esp-carte {
+  margin-top: 14px;
+}

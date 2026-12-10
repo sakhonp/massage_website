@@ -15,7 +15,6 @@ export function Reservation6() {
         <CategorieSoins
             titre="Massage tête, bras, épaules & mains"
             categorie="Tête, bras, épaules & mains"
-            image="/ayurveda-thai-massage-at-spa-salon-health-care-concept.webp"
             descriptions={DESCRIPTIONS}
         />
     );

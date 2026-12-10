@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { api, messageErreur } from '../api';
-import { session } from '../admin/apiAdmin';
+import { appareilConfiance, session } from '../admin/apiAdmin';
 import '../admin/admin.css';
 
 type Reponse =
-    | { etape: 'CONNECTE'; accessToken: string }
+    | { etape: 'CONNECTE'; accessToken: string; jetonAppareil?: string }
     | { etape: 'CODE_2FA'; jeton: string }
     | { etape: 'ACTIVATION_2FA'; jeton: string };
 
@@ -24,6 +24,7 @@ export function Log() {
     const [jeton, setJeton] = useState('');
     const [code, setCode] = useState('');
     const [activation, setActivation] = useState<Activation | null>(null);
+    const [memoriser, setMemoriser] = useState(false);
     const [erreur, setErreur] = useState('');
     const [envoi, setEnvoi] = useState(false);
 
@@ -32,10 +33,13 @@ export function Log() {
     const suite = async (r: Reponse) => {
         setCode('');
         if (r.etape === 'CONNECTE') {
+            if (r.jetonAppareil) appareilConfiance.set(r.jetonAppareil);
             session.set(r.accessToken);
             navigate('/espace', { replace: true });
             return;
         }
+        // Code demandé alors qu'un jeton d'appareil était présent : il est expiré ou révoqué.
+        appareilConfiance.clear();
         setJeton(r.jeton);
         setEtape(r.etape);
         if (r.etape === 'ACTIVATION_2FA') {
@@ -49,11 +53,12 @@ export function Log() {
         setEnvoi(true);
         try {
             if (etape === 'MOT_DE_PASSE') {
-                await suite(await api<Reponse>('/admin/auth/login', { method: 'POST', body: { email: email.trim(), password } }));
+                const jetonAppareil = appareilConfiance.get() ?? undefined;
+                await suite(await api<Reponse>('/admin/auth/login', { method: 'POST', body: { email: email.trim(), password, jetonAppareil } }));
                 setPassword('');
             } else {
                 const chemin = etape === 'CODE_2FA' ? '/admin/auth/2fa' : '/admin/auth/2fa/activer';
-                await suite(await api<Reponse>(chemin, { method: 'POST', body: { jeton, code } }));
+                await suite(await api<Reponse>(chemin, { method: 'POST', body: { jeton, code, memoriser } }));
             }
         } catch (err) {
             setErreur(messageErreur(err));
@@ -92,7 +97,10 @@ export function Log() {
 
                 {etape === 'CODE_2FA' && (
                     <>
-                        <p className="esp-texte">Ouvrez votre application d'authentification et saisissez le code à 6 chiffres affiché pour <strong>{email}</strong>.</p>
+                        <p className="esp-texte">
+                            Ouvrez votre application d'authentification et saisissez le code à 6 chiffres affiché pour <strong>{email}</strong>. Pas de
+                            panique si le code change pendant la saisie : il reste accepté environ 1 min 30.
+                        </p>
                         <ChampCode code={code} setCode={setCode} />
                     </>
                 )}
@@ -128,6 +136,16 @@ export function Log() {
                     </>
                 )}
 
+                {etape !== 'MOT_DE_PASSE' && (
+                    <label className="esp-case esp-case-bloc">
+                        <input type="checkbox" checked={memoriser} onChange={(e) => setMemoriser(e.target.checked)} />
+                        <span>
+                            Faire confiance à cet appareil pendant 30 jours
+                            <small>Le mot de passe restera demandé, mais plus le code. À ne pas cocher sur un ordinateur partagé.</small>
+                        </span>
+                    </label>
+                )}
+
                 {erreur && <p className="esp-message esp-message-erreur">{erreur}</p>}
 
                 <button type="submit" className="esp-btn esp-btn-principal esp-btn-large" disabled={envoi || (etape !== 'MOT_DE_PASSE' && code.length !== 6)}>
@@ -138,10 +156,6 @@ export function Log() {
                         ← Retour
                     </button>
                 )}
-                <p className="esp-note">
-                    Téléphone perdu ou compte bloqué ? Contactez la personne qui gère le site : elle peut réinitialiser votre accès. 
-                    <p>07 66 10 92 39 (SMS ou WhatsApp) ou <a href="mailto:contact@votresite.com">FonCabinet@gmail.com</a> </p>
-                </p>
             </form>
         </main>
     );

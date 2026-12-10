@@ -7,12 +7,13 @@ import { APP_CONFIG } from '../config/env';
 import type { AppConfig } from '../config/env';
 import { OutboxService } from '../emails/outbox.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { AUD_ADMIN, AUD_ADMIN_2FA, AUD_ADMIN_ACTIVATION } from './guards';
+import { AUD_ADMIN, AUD_ADMIN_2FA, AUD_ADMIN_ACTIVATION, AUD_ADMIN_APPAREIL } from './guards';
 import { ContexteRequete, JournalService } from './journal.service';
 import { chiffrer, dechiffrer, genererSecret, urlOtpauth, verifierCode } from './totp';
 
 export const MAX_ECHECS = 5;
 export const DUREE_VERROU_MINUTES = 15;
+export const DUREE_APPAREIL_CONFIANCE = '30d';
 
 // Hash factice : la vérification prend le même temps que l'email existe ou non
 // (sinon le temps de réponse révèle quels emails ont un compte admin).
@@ -20,7 +21,7 @@ let hashFactice: Promise<string> | undefined;
 const getHashFactice = () => (hashFactice ??= argon2.hash('mot-de-passe-factice', { type: argon2.argon2id }));
 
 export type ResultatConnexion =
-  | { etape: 'CONNECTE'; accessToken: string; expiresIn: string }
+  | { etape: 'CONNECTE'; accessToken: string; expiresIn: string; jetonAppareil?: string }
   | { etape: 'CODE_2FA'; jeton: string }
   | { etape: 'ACTIVATION_2FA'; jeton: string };
 
@@ -35,6 +36,11 @@ const MESSAGE_ECHEC = 'Identifiants incorrects';
  * Protections : verrouillage après MAX_ECHECS échecs (mot de passe ou code),
  * email d'alerte, alerte lors d'une connexion depuis une nouvelle adresse IP,
  * journal de toutes les tentatives.
+ *
+ * « Faire confiance à cet appareil » : après un code 2FA valide, l'appareil reçoit
+ * un jeton signé (30 jours) qui dispense du code, jamais du mot de passe. Le jeton
+ * porte la `confianceVersion` du compte : changer le mot de passe ou réinitialiser
+ * la 2FA (CLI `npm run admin`) l'incrémente et révoque tous les appareils.
  */
 @Injectable()
 export class AuthService {
@@ -54,7 +60,7 @@ export class AuthService {
 
   // ─── Étape 1 : mot de passe ─────────────────────────────────────────────
 
-  async connexion(email: string, password: string, ctx: ContexteRequete): Promise<ResultatConnexion> {
+  async connexion(email: string, password: string, ctx: ContexteRequete, jetonAppareil?: string): Promise<ResultatConnexion> {
     const admin = await this.prisma.admin.findUnique({ where: { email } });
     const ok = await argon2.verify(admin?.passwordHash ?? (await getHashFactice()), password).catch(() => false);
 
@@ -69,6 +75,9 @@ export class AuthService {
     }
 
     if (admin.totpActif) {
+      if (jetonAppareil && (await this.appareilDeConfiance(admin, jetonAppareil))) {
+        return this.reussite(admin, ctx, 'APPAREIL_DE_CONFIANCE');
+      }
       return { etape: 'CODE_2FA', jeton: await this.signer(admin.id, AUD_ADMIN_2FA, '5m') };
     }
     if (this.config.admin2faObligatoire) {
@@ -80,7 +89,7 @@ export class AuthService {
 
   // ─── Étape 2 : code 2FA ─────────────────────────────────────────────────
 
-  async validerCode(jeton: string, code: string, ctx: ContexteRequete): Promise<ResultatConnexion> {
+  async validerCode(jeton: string, code: string, ctx: ContexteRequete, memoriser = false): Promise<ResultatConnexion> {
     const admin = await this.adminDepuisJeton(jeton, AUD_ADMIN_2FA);
     this.verifierVerrou(admin);
     if (!admin.totpActif || !admin.totpSecret) throw new UnauthorizedException('Double authentification non activée');
@@ -91,7 +100,7 @@ export class AuthService {
       throw new UnauthorizedException('Code incorrect ou expiré');
     }
     await this.prisma.admin.update({ where: { id: admin.id }, data: { totpDernierPas: pas } });
-    return this.reussite(admin, ctx);
+    return this.avecAppareil(await this.reussite(admin, ctx), admin, memoriser, ctx);
   }
 
   // ─── Activation de la 2FA (première connexion) ───────────────────────────
@@ -109,7 +118,7 @@ export class AuthService {
     };
   }
 
-  async confirmerActivation(jeton: string, code: string, ctx: ContexteRequete): Promise<ResultatConnexion> {
+  async confirmerActivation(jeton: string, code: string, ctx: ContexteRequete, memoriser = false): Promise<ResultatConnexion> {
     const admin = await this.adminDepuisJeton(jeton, AUD_ADMIN_ACTIVATION);
     this.verifierVerrou(admin);
     if (!admin.totpSecretEnAttente) throw new BadRequestException("Recommencez l'activation");
@@ -124,10 +133,32 @@ export class AuthService {
       data: { totpSecret: admin.totpSecretEnAttente, totpSecretEnAttente: null, totpActif: true, totpDernierPas: pas },
     });
     await this.journal.ajouter({ adminId: admin.id, action: 'ACTIVATION_2FA', ctx });
-    return this.reussite(maj, ctx);
+    return this.avecAppareil(await this.reussite(maj, ctx), maj, memoriser, ctx);
   }
 
   // ─── Interne ────────────────────────────────────────────────────────────
+
+  private async appareilDeConfiance(admin: Admin, jeton: string): Promise<boolean> {
+    try {
+      const p = await this.jwt.verifyAsync<{ sub: string; v: number }>(jeton, {
+        secret: this.config.jwtAdminSecret,
+        audience: AUD_ADMIN_APPAREIL,
+      });
+      return p.sub === admin.id && p.v === admin.confianceVersion;
+    } catch {
+      return false; // expiré, falsifié ou d'un autre compte : le code 2FA sera demandé
+    }
+  }
+
+  private async avecAppareil(res: ResultatConnexion, admin: Admin, memoriser: boolean, ctx: ContexteRequete): Promise<ResultatConnexion> {
+    if (!memoriser || res.etape !== 'CONNECTE') return res;
+    const jetonAppareil = await this.jwt.signAsync(
+      { sub: admin.id, v: admin.confianceVersion },
+      { secret: this.config.jwtAdminSecret, audience: AUD_ADMIN_APPAREIL, expiresIn: DUREE_APPAREIL_CONFIANCE },
+    );
+    await this.journal.ajouter({ adminId: admin.id, action: 'APPAREIL_DE_CONFIANCE', ctx });
+    return { ...res, jetonAppareil };
+  }
 
   private async signer(sub: string, audience: string, expiresIn: string) {
     return this.jwt.signAsync({ sub }, { secret: this.config.jwtAdminSecret, audience, expiresIn: expiresIn as never });
@@ -168,14 +199,14 @@ export class AuthService {
     }
   }
 
-  private async reussite(admin: Admin, ctx: ContexteRequete): Promise<ResultatConnexion> {
+  private async reussite(admin: Admin, ctx: ContexteRequete, motif: 'OK' | 'APPAREIL_DE_CONFIANCE' = 'OK'): Promise<ResultatConnexion> {
     // Nouvelle adresse IP pour ce compte (hors toute première connexion) → email d'alerte.
     const [dejaVue, anterieures] = await Promise.all([
-      this.prisma.connexionAdmin.count({ where: { adminId: admin.id, succes: true, ip: ctx.ip, motif: 'OK' } }),
-      this.prisma.connexionAdmin.count({ where: { adminId: admin.id, succes: true, motif: 'OK' } }),
+      this.prisma.connexionAdmin.count({ where: { adminId: admin.id, succes: true, ip: ctx.ip, motif: { in: ['OK', 'APPAREIL_DE_CONFIANCE'] } } }),
+      this.prisma.connexionAdmin.count({ where: { adminId: admin.id, succes: true, motif: { in: ['OK', 'APPAREIL_DE_CONFIANCE'] } } }),
     ]);
     await this.prisma.admin.update({ where: { id: admin.id }, data: { echecsConnexion: 0, verrouilleJusqua: null } });
-    await this.tracer(admin.id, admin.email, ctx, true, 'OK');
+    await this.tracer(admin.id, admin.email, ctx, true, motif);
     if (anterieures > 0 && dejaVue === 0) await this.alerter(admin, 'ALERTE_CONNEXION', ctx);
 
     return {

@@ -31,6 +31,37 @@ export const session = {
     },
 };
 
+/**
+ * « Faire confiance à cet appareil » : jeton signé par le serveur (30 jours) qui
+ * dispense du code 2FA, jamais du mot de passe. Gardé dans localStorage pour
+ * survivre à la fermeture du navigateur ; il ne donne accès à rien à lui seul.
+ */
+const CLE_APPAREIL = 'espacePraticien.appareil';
+
+export const appareilConfiance = {
+    get: (): string | null => {
+        try {
+            return localStorage.getItem(CLE_APPAREIL);
+        } catch {
+            return null;
+        }
+    },
+    set: (jeton: string) => {
+        try {
+            localStorage.setItem(CLE_APPAREIL, jeton);
+        } catch {
+            /* stockage indisponible : le code sera redemandé */
+        }
+    },
+    clear: () => {
+        try {
+            localStorage.removeItem(CLE_APPAREIL);
+        } catch {
+            /* rien */
+        }
+    },
+};
+
 function sessionExpiree() {
     session.clear();
     window.location.assign('/log?expire=1');

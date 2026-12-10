@@ -20,11 +20,17 @@ class LoginDto {
   @IsString()
   @MaxLength(200)
   password: string;
+
+  /** Jeton « appareil de confiance » mémorisé par le navigateur (dispense du code 2FA). */
+  @IsOptional() @IsString() @MaxLength(2000)
+  jetonAppareil?: string;
 }
 
 class CodeDto {
   @IsString() @MaxLength(2000) jeton: string;
   @Matches(/^\s*\d{3}\s?\d{3}\s*$/, { message: 'Le code comporte 6 chiffres' }) code: string;
+  /** « Faire confiance à cet appareil pendant 30 jours ». */
+  @IsOptional() @IsBoolean() memoriser?: boolean;
 }
 
 class JetonDto {
@@ -86,14 +92,14 @@ export class AdminAuthController {
   @HttpCode(200)
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   login(@Body() dto: LoginDto, @Ctx() ctx: ContexteRequete) {
-    return this.auth.connexion(dto.email, dto.password, ctx);
+    return this.auth.connexion(dto.email, dto.password, ctx, dto.jetonAppareil);
   }
 
   @Post('2fa')
   @HttpCode(200)
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   code(@Body() dto: CodeDto, @Ctx() ctx: ContexteRequete) {
-    return this.auth.validerCode(dto.jeton, dto.code, ctx);
+    return this.auth.validerCode(dto.jeton, dto.code, ctx, dto.memoriser);
   }
 
   @Post('2fa/initier')
@@ -107,7 +113,7 @@ export class AdminAuthController {
   @HttpCode(200)
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   activer(@Body() dto: CodeDto, @Ctx() ctx: ContexteRequete) {
-    return this.auth.confirmerActivation(dto.jeton, dto.code, ctx);
+    return this.auth.confirmerActivation(dto.jeton, dto.code, ctx, dto.memoriser);
   }
 }
 

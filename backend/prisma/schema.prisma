@@ -25,6 +25,8 @@ model Cabinet {
   id        Int      @id @default(1)
   nom       String
   timezone  String   @default("Europe/Paris")
+  /// Jeton secret de l'abonnement agenda (.ics) de la praticienne. Null = flux désactivé.
+  agendaJeton String? @unique
   updatedAt DateTime @updatedAt
 }
 
@@ -416,6 +418,8 @@ model Admin {
   totpActif           Boolean         @default(false)
   /// Dernier pas de temps TOTP accepté : un même code ne peut pas servir deux fois.
   totpDernierPas      Int?
+  /// Version des « appareils de confiance » : l'incrémenter révoque tous ceux déjà mémorisés.
+  confianceVersion    Int             @default(0)
   echecsConnexion     Int             @default(0)
   verrouilleJusqua    DateTime?
   creneauxBloques     CreneauBloque[]

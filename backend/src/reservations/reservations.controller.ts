@@ -4,6 +4,7 @@ import { Throttle } from '@nestjs/throttler';
 import { APP_CONFIG } from '../config/env';
 import type { AppConfig } from '../config/env';
 import { AUD_CLIENT, ClientReservationGuard, ReservationId } from '../auth/guards';
+import { WebhookService } from '../paiements/webhook.service';
 import { PlanningService } from '../planning/planning.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AccesReservationDto, CreerReservationDto, DateQuery, DeplacerReservationDto, DisponibilitesQuery, StatutPaiementQuery } from './dto';
@@ -35,6 +36,7 @@ export class ReservationsController {
     private readonly jwt: JwtService,
     private readonly planning: PlanningService,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
+    private readonly webhooks: WebhookService,
   ) {}
 
   @Post()
@@ -44,7 +46,10 @@ export class ReservationsController {
   }
 
   @Get('statut-paiement')
-  statutPaiement(@Query() q: StatutPaiementQuery) {
+  async statutPaiement(@Query() q: StatutPaiementQuery) {
+    const r = await this.service.statutParSession(q.session_id);
+    if (r.statut !== 'EN_ATTENTE') return r;
+    await this.webhooks.synchroniserSession(q.session_id);
     return this.service.statutParSession(q.session_id);
   }
 

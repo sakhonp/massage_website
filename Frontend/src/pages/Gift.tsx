@@ -133,7 +133,7 @@ function FormulaireBonCadeau() {
     const [erreur, setErreur] = useState('');
     const [envoi, setEnvoi] = useState(false);
 
-    // Calqués sur la carte : 60 € (30 min Thaï), 90 € (1H), 120 € (1H30), 160 € (2H)
+    // Calqués sur la carte des huiles & pierres chaudes : 60 € (30 min), 90 € (1H), 120 € (1H30), 160 € (2H)
     const montantsPredefinis = [60, 90, 120, 160];
 
     const handleSelectMontant = (valeur: number) => {

@@ -59,7 +59,15 @@ export function codePourPas(secret: Buffer, pas: number, chiffres = 6): string {
 }
 
 /**
- * Vérifie un code en tolérant ±1 pas (décalage d'horloge du téléphone).
+ * Pas acceptés autour de l'heure courante : un code reste valable environ 1 min 30
+ * après sa disparition de l'écran (3 pas de 30 s), et 30 s d'avance sont tolérées
+ * (horloge du téléphone en avance). L'anti-rejeu empêche toujours de réutiliser un code.
+ */
+export const TOLERANCE_PASSE = 3;
+export const TOLERANCE_FUTUR = 1;
+
+/**
+ * Vérifie un code en tolérant le délai de saisie et le décalage d'horloge du téléphone.
  * Renvoie le pas accepté (à mémoriser pour refuser le rejeu du même code), ou null.
  */
 export function verifierCode(secretBase32: string, code: string, opts: { date?: number; dernierPas?: number | null } = {}): number | null {
@@ -67,7 +75,7 @@ export function verifierCode(secretBase32: string, code: string, opts: { date?: 
   if (!/^\d{6}$/.test(saisi)) return null;
   const secret = base32Decode(secretBase32);
   const maintenant = pasCourant(opts.date);
-  for (const pas of [maintenant - 1, maintenant, maintenant + 1]) {
+  for (let pas = maintenant - TOLERANCE_PASSE; pas <= maintenant + TOLERANCE_FUTUR; pas++) {
     if (opts.dernierPas != null && pas <= opts.dernierPas) continue; // code déjà utilisé
     const attendu = Buffer.from(codePourPas(secret, pas));
     if (timingSafeEqual(attendu, Buffer.from(saisi))) return pas;

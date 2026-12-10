@@ -21,13 +21,16 @@ describe('TOTP (RFC 6238)', () => {
     expect(base32Encode(SECRET)).toBe('GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ');
   });
 
-  it('accepte le code courant et ±30 s, refuse au-delà', () => {
+  it('accepte le code jusqu’à 1 min 30 après sa période et 30 s d’avance, refuse au-delà', () => {
     const secret = genererSecret();
     const t = 1_800_000_000_000;
     const code = codePourPas(base32Decode(secret), Math.floor(t / 30_000));
     expect(verifierCode(secret, code, { date: t })).not.toBeNull();
     expect(verifierCode(secret, code, { date: t + 30_000 })).not.toBeNull();
-    expect(verifierCode(secret, code, { date: t + 90_000 })).toBeNull();
+    expect(verifierCode(secret, code, { date: t + 90_000 })).not.toBeNull();
+    expect(verifierCode(secret, code, { date: t + 120_000 })).toBeNull();
+    expect(verifierCode(secret, code, { date: t - 30_000 })).not.toBeNull();
+    expect(verifierCode(secret, code, { date: t - 60_000 })).toBeNull();
     expect(verifierCode(secret, '000000x', { date: t })).toBeNull();
   });
 

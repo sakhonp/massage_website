@@ -19,9 +19,9 @@ export function Home() {
 
       <section className="formules-container">
         <div className="FormuleVedette">
-          <img src="/massage_image_f1.webp" alt="Abonnement annuel" />
+          <img src="/abonnement.webp" alt="Abonnement annuel" />
           <div className="paddF1">
-            <span className="badge-decouverte">✨ 5 h pour 300 € • 10 h pour 600 €</span>
+            <span className="badge-decouverte">5 h pour 300 € • 10 h pour 600 €</span>
             <h1 className="h1inF1">Abonnement annuel</h1>
             <div className="inF1">
               <p>
@@ -42,7 +42,7 @@ export function Home() {
 
         {/* 0. Massage découverte */}
         <div className="Formule1">
-          <img src="/massage_image_f1.webp" alt="Massage découverte" />
+          <img src="/decouverte.webp" alt="Massage découverte" />
           <div className="paddF1">
             <h1 className="h1inF1">Massage découverte</h1>
             <div className="inF1">
@@ -63,7 +63,7 @@ export function Home() {
 
         {/* 1. Thaï traditionnel */}
         <div className="Formule1">
-          <img src="/massage_image_f1.webp" alt="Massage Thaï traditionnel" />
+          <img src="/thai-traditionnel.webp" alt="Massage Thaï traditionnel" />
           <div className="paddF1">
             <h1 className="h1inF1">Thaï traditionnel</h1>
             <div className="inF1">
@@ -84,7 +84,7 @@ export function Home() {
 
         {/* 2. Thaï aux huiles chaudes */}
         <div className="Formule1">
-          <img src="/massage_image_f1.webp" alt="Massage Thaï aux huiles chaudes" />
+          <img src="/thai-huiles-chaudes.webp" alt="Massage Thaï aux huiles chaudes" />
           <div className="paddF1">
             <h1 className="h1inF1">Thaï aux huiles chaudes</h1>
             <div className="inF1">
@@ -105,7 +105,7 @@ export function Home() {
 
         {/* 4. Thaï huiles & pierres chaudes */}
         <div className="Formule1">
-          <img src="/massage_image_f1.webp" alt="Massage thaï aux huiles et pierres chaudes" />
+          <img src="/huiles-pierres-chaudes.webp" alt="Massage thaï aux huiles et pierres chaudes" />
           <div className="paddF1">
             <h1 className="h1inF1">Thaï huiles & pierres chaudes</h1>
             <div className="inF1">
@@ -126,7 +126,7 @@ export function Home() {
 
         {/* 5. Massage visage */}
         <div className="Formule1">
-          <img src="/massage_image_f1.webp" alt="Massage visage au Gua Sha" />
+          <img src="/gua-sha-visage.webp" alt="Massage visage au Gua Sha" />
           <div className="paddF1">
             <h1 className="h1inF1">Visage au Gua Sha</h1>
             <div className="inF1">
@@ -147,7 +147,7 @@ export function Home() {
 
         {/* 6. Tête, bras, épaules & mains */}
         <div className="Formule1">
-          <img src="/massage_image_f1.webp" alt="Massage tête, bras, épaules et mains" />
+          <img src="/tete-bras-epaules.webp" alt="Massage tête, bras, épaules et mains" />
           <div className="paddF1">
             <h1 className="h1inF1">Tête, bras, épaules & mains</h1>
             <div className="inF1">
@@ -183,13 +183,13 @@ export function Home() {
           </div>
         </div>
         <div className="imgprez ">
-          <img src="/masseusethai.webp" alt="Masseuse thaïlandaise Fon's Lounge" width="350" height="350" />
+          <img src="/presentation.webp" alt="Accueil traditionnel thaï" width="350" height="350" />
         </div>
       </div>
 
       <div className="Salon">
         <div className="imageSalon">
-          <img src="/masseusethai.webp" alt="Intérieur du salon Fon's Lounge" />
+          <img src="/ambiance-salon.webp" alt="Ambiance du salon" />
         </div>
         <div className="Salondroite">
           <h2 className="animation">Notre salon</h2>

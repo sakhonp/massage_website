@@ -49,6 +49,11 @@ export class StripeService {
     );
   }
 
+  /** Lit l'état d'une session de paiement directement chez Stripe. */
+  recupererSession(sessionId: string): Promise<Stripe.Checkout.Session> {
+    return this.client.checkout.sessions.retrieve(sessionId);
+  }
+
   /** Vérifie la signature du webhook. Lève une erreur si elle est invalide. */
   construireEvenement(rawBody: Buffer, signature: string): Stripe.Event {
     return this.client.webhooks.constructEvent(rawBody, signature, this.config.stripeWebhookSecret);

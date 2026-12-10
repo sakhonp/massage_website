@@ -14,6 +14,8 @@ export const ZONE = 'Europe/Paris';
 export class FakeStripe {
   sessions = new Map<string, { metadata: Record<string, string>; amount: number }>();
   remboursements: string[] = [];
+  /** Sessions considérées comme payées chez Stripe (pour tester la synchronisation sans webhook). */
+  payees = new Set<string>();
   expirees: string[] = [];
   private n = 0;
   private real = new Stripe('sk_test_fake');
@@ -22,6 +24,15 @@ export class FakeStripe {
     const id = `cs_test_${++this.n}_${Date.now()}`;
     this.sessions.set(id, { metadata: { type: args.type, id: args.id, reference: args.reference }, amount: args.montantCents });
     return { id, url: `https://checkout.stripe.test/${id}` } as Stripe.Checkout.Session;
+  }
+  async recupererSession(id: string): Promise<Stripe.Checkout.Session> {
+    const s = this.sessions.get(id);
+    if (!s) throw new Error('No such checkout.session');
+    const paye = this.payees.has(id);
+    return {
+      id, object: 'checkout.session', status: paye ? 'complete' : 'open', payment_status: paye ? 'paid' : 'unpaid',
+      amount_total: s.amount, currency: 'eur', metadata: s.metadata, payment_intent: `pi_${id}`,
+    } as unknown as Stripe.Checkout.Session;
   }
   construireEvenement(raw: Buffer, sig: string): Stripe.Event {
     return this.real.webhooks.constructEvent(raw, sig, process.env.STRIPE_WEBHOOK_SECRET!);

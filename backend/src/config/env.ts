@@ -11,6 +11,8 @@ export interface AppConfig {
   port: number;
   databaseUrl: string;
   frontendUrl: string;
+  /** Adresse publique de l'API (ex. https://api.domaine.fr). Sinon déduite de la requête. */
+  apiPublicUrl?: string;
   corsOrigins: string[];
   trustProxy: boolean;
 
@@ -99,6 +101,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     port: int(env, 'PORT', 3000, 1),
     databaseUrl: req(env, 'DATABASE_URL'),
     frontendUrl,
+    apiPublicUrl: env.API_PUBLIC_URL?.trim().replace(/\/+$/, '') || undefined,
     corsOrigins: (env.CORS_ORIGINS ?? frontendUrl)
       .split(',')
       .map((s) => s.trim())

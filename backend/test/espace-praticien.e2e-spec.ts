@@ -104,6 +104,72 @@ describe('Espace praticien : sécurité (2FA obligatoire)', () => {
     expect(await prisma.emailOutbox.count({ where: { type: 'ALERTE_CONNEXION' } })).toBeGreaterThan(0);
   });
 
+  it('« faire confiance à cet appareil » : plus de code pendant 30 jours, mot de passe toujours exigé, révocable', async () => {
+    const { secret } = await activer2fa();
+    const login = await http().post('/api/admin/auth/login').send({ email: EMAIL, password: MDP }).expect(200);
+    const ok = await http().post('/api/admin/auth/2fa').send({ jeton: login.body.jeton, code: totp(secret, 1), memoriser: true }).expect(200);
+    const jetonAppareil = ok.body.jetonAppareil as string;
+    expect(jetonAppareil).toEqual(expect.any(String));
+    // Le jeton d'appareil n'ouvre pas l'espace praticien à lui seul.
+    await http().get('/api/admin/moi').set('Authorization', `Bearer ${jetonAppareil}`).expect(401);
+
+    const direct = await http().post('/api/admin/auth/login').send({ email: EMAIL, password: MDP, jetonAppareil }).expect(200);
+    expect(direct.body.etape).toBe('CONNECTE');
+    await http().get('/api/admin/moi').set('Authorization', `Bearer ${direct.body.accessToken}`).expect(200);
+    expect(await prisma.connexionAdmin.count({ where: { motif: 'APPAREIL_DE_CONFIANCE' } })).toBe(1);
+
+    // Mauvais mot de passe : refusé malgré l'appareil de confiance.
+    await http().post('/api/admin/auth/login').send({ email: EMAIL, password: 'mauvais-mot-de-passe', jetonAppareil }).expect(401);
+    // Jeton falsifié : retour au code 2FA.
+    const faux = await http().post('/api/admin/auth/login').send({ email: EMAIL, password: MDP, jetonAppareil: jetonAppareil + 'x' }).expect(200);
+    expect(faux.body.etape).toBe('CODE_2FA');
+    // Révocation (CLI oublier-appareils / mot-de-passe / reinitialiser-2fa) : retour au code 2FA.
+    await prisma.admin.update({ where: { email: EMAIL }, data: { confianceVersion: { increment: 1 } } });
+    const revoque = await http().post('/api/admin/auth/login').send({ email: EMAIL, password: MDP, jetonAppareil }).expect(200);
+    expect(revoque.body.etape).toBe('CODE_2FA');
+  });
+
+  it('sans « faire confiance », aucun jeton d’appareil n’est délivré', async () => {
+    const { secret } = await activer2fa();
+    const login = await http().post('/api/admin/auth/login').send({ email: EMAIL, password: MDP }).expect(200);
+    const ok = await http().post('/api/admin/auth/2fa').send({ jeton: login.body.jeton, code: totp(secret, 1) }).expect(200);
+    expect(ok.body.jetonAppareil).toBeUndefined();
+  });
+
+  it('agenda : URL secrète .ics avec les rendez-vous, régénérable et désactivable', async () => {
+    const { token } = await activer2fa();
+    const auth = { Authorization: `Bearer ${token}` };
+    expect((await http().get('/api/admin/agenda').set(auth).expect(200)).body).toEqual({ url: null });
+    await http().post('/api/admin/agenda').expect(401);
+
+    const soin60 = await prisma.soin.findFirstOrThrow({ where: { slug: 'thai-60' } });
+    const body = reservationBody(soin60.id, prochainJour(2), '14:00');
+    const res = await http().post('/api/reservations').send(body).expect(201);
+    const reference = res.body.reservation.reference as string;
+
+    const { url } = (await http().post('/api/admin/agenda').set(auth).expect(200)).body as { url: string };
+    expect(url).toMatch(/\/api\/agenda\/[\w-]{40,}\.ics$/);
+    const chemin = new URL(url).pathname;
+    const ics = await http().get(chemin).expect(200);
+    expect(ics.headers['content-type']).toMatch(/^text\/calendar/);
+    expect(ics.text).toContain('BEGIN:VCALENDAR');
+    expect(ics.text).toContain(`UID:${reference}@fons-lounge`);
+    expect(ics.text).toContain(body.nom);
+
+    // Une réservation annulée disparaît de l'agenda.
+    const acces = await http().post('/api/reservations/acces').send({ reference, email: body.email }).expect(200);
+    await http().post('/api/reservations/moi/annuler').set({ Authorization: `Bearer ${acces.body.accessToken}` }).expect(200);
+    expect((await http().get(chemin).expect(200)).text).not.toContain(reference);
+
+    // Régénération : l'ancienne URL ne fonctionne plus.
+    const nouvelle = (await http().post('/api/admin/agenda').set(auth).expect(200)).body.url as string;
+    expect(nouvelle).not.toBe(url);
+    await http().get(chemin).expect(404);
+    await http().delete('/api/admin/agenda').set(auth).expect(200);
+    await http().get(new URL(nouvelle).pathname).expect(404);
+    await http().get('/api/agenda/nimporte-quoi.ics').expect(404);
+  });
+
   it('notifie le salon à chaque réservation, déplacement et annulation par le client', async () => {
     const { soin60 } = await resetDonnees(prisma);
     const body = reservationBody(soin60.id, prochainJour(2), '14:00');

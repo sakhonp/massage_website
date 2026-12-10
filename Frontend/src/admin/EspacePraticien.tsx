@@ -17,6 +17,7 @@ const ONGLETS = [
     { to: '/espace/abonnements', label: 'Abonnements' },
     { to: '/espace/ventes', label: 'Ventes' },
     { to: '/espace/bons-cadeaux', label: 'Bons cadeaux' },
+    { to: '/espace/agenda', label: 'Agenda' },
     { to: '/espace/securite', label: 'Sécurité' },
 ];
 

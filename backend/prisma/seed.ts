@@ -30,7 +30,7 @@ const BATTEMENTS: Record<number, number> = {
 // Les réservations passées gardent leur prix d'origine (copie à la réservation).
 const CATALOGUE: Array<{ categorie: string; slugBase: string; formules: Array<[minutes: number, prixEuros: number]> }> = [
   { categorie: 'Massage découverte', slugBase: 'decouverte', formules: [[30, 50]] },
-  { categorie: 'Thaï traditionnel', slugBase: 'thai-traditionnel', formules: [[30, 60], [60, 90], [90, 120], [120, 160]] },
+  { categorie: 'Thaï traditionnel', slugBase: 'thai-traditionnel', formules: [[30, 50], [60, 80], [90, 110], [120, 150]] },
   { categorie: 'Massage visage au Gua Sha', slugBase: 'visage-gua-sha', formules: [[30, 50], [60, 80], [90, 110]] },
   { categorie: 'Tête, bras, épaules & mains', slugBase: 'tete-bras-epaules-mains', formules: [[30, 50], [60, 80], [90, 110]] },
   { categorie: 'Thaï aux huiles & pierres chaudes', slugBase: 'thai-huiles-pierres-chaudes', formules: [[30, 60], [60, 90], [90, 120], [120, 160]] },

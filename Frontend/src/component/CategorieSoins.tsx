@@ -6,7 +6,6 @@ import { CATEGORIES, type SelectionSoin } from '../catalogue';
 interface Props {
     titre: string;
     categorie: string;
-    image: string;
     /** Description affichée pour chaque durée (clé = minutes). */
     descriptions: Record<number, string>;
 }
@@ -15,7 +14,7 @@ interface Props {
  * Page d'une catégorie de soins : durées et prix viennent de l'API (/soins),
  * pour que le prix affiché soit toujours celui qui sera facturé.
  */
-export function CategorieSoins({ titre, categorie, image, descriptions }: Props) {
+export function CategorieSoins({ titre, categorie, descriptions }: Props) {
     const navigate = useNavigate();
     const location = useLocation();
     const [openCard, setOpenCard] = useState<number | null>(null);
@@ -76,7 +75,6 @@ export function CategorieSoins({ titre, categorie, image, descriptions }: Props)
                     const description = descriptions[s.dureeMinutes] ?? '';
                     return (
                         <div className="Reservation" key={s.id}>
-                            <img src={image} alt={`${titre} ${duree(s.dureeMinutes)}`} />
                             <h1>{duree(s.dureeMinutes)}</h1>
                             {description && (
                                 <p onClick={() => setOpenCard(isExpanded ? null : index)} style={{ cursor: 'pointer', padding: '0 15px' }}>

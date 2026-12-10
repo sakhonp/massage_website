@@ -27,8 +27,15 @@ export function Footer() {
                         </svg>
                     </div>
                     <div className="footbtn">
-                        <button>Contacter nous</button>
-                    </div>
+  <button
+    type="button"
+    onClick={() => {
+      window.location.href = "mailto:FonCabinet@gmail.com";
+    }}
+  >
+    Contacter nous
+  </button>
+</div>
                 </div>
 
                 {/* Bloc légal obligatoire ajouté sous ta rangée sociale */}

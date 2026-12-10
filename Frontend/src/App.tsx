@@ -11,6 +11,7 @@ import { Abonnements as AbonnementsAdmin } from './admin/Abonnements';
 import { Ventes } from './admin/Ventes';
 import { BonsCadeaux } from './admin/BonsCadeaux';
 import { Securite } from './admin/Securite';
+import { Agenda } from './admin/Agenda';
 import Reservation1 from './pages/thaïtraditionnel';
 import Reservation2 from './pages/thaïhuilec';
 import Reservation4 from './pages/huile&pierre';
@@ -41,6 +42,7 @@ function App() {
           <Route path="abonnements" element={<AbonnementsAdmin />} />
           <Route path="ventes" element={<Ventes />} />
           <Route path="bons-cadeaux" element={<BonsCadeaux />} />
+          <Route path="agenda" element={<Agenda />} />
           <Route path="securite" element={<Securite />} />
         </Route>
         <Route element={<MainLayout />}>

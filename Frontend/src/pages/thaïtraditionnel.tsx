@@ -17,7 +17,6 @@ export function Reservation1() {
         <CategorieSoins
             titre="Massage Thaï traditionnel"
             categorie="Thaï traditionnel"
-            image="/ayurveda-thai-massage-at-spa-salon-health-care-concept.webp"
             descriptions={DESCRIPTIONS}
         />
     );

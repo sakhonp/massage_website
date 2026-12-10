@@ -672,35 +672,44 @@ body{
 .Reservation {
   background: linear-gradient(135deg, #ffffff, #f9d2d2);
   width: 340px;
-  min-height: 340px;
-  height: auto;
-  border-radius: 30px;
-  box-shadow: 0px 10px 15px 0px rgba(71, 67, 64, 0.15);
+  border-radius: 24px;
+  border: 1.5px solid rgba(209, 90, 6, 0.18);
+  box-shadow: 0px 10px 15px 0px rgba(71, 67, 64, 0.12);
   overflow: hidden;
-  padding-bottom: 20px;
+  padding: 26px 0 24px 0;
   display: flex;
   flex-direction: column;
   align-items: center;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
+.Reservation:hover {
+  transform: translateY(-3px);
+  box-shadow: 0px 14px 22px 0px rgba(71, 67, 64, 0.16);
+}
 
 .formules-container2:has(> .Reservation:nth-child(4):last-child) .Reservation {
   width: 270px;
 }
 
-.Reservation img {
-  width: 100%;
-  height: 135px;
-  object-fit: cover;
-  display: block;
-}
-
 .Reservation h1 {
   text-align: center;
   color: #5c3415;
-  font-size: 24px;
+  font-size: 26px;
   font-weight: 800;
-  margin: 20px 15px 10px 15px;
+  margin: 0 15px 12px 15px;
+}
+
+/* Petit trait décoratif sous la durée */
+.Reservation h1::after {
+  content: '';
+  display: block;
+  width: 36px;
+  height: 3px;
+  margin: 10px auto 0;
+  border-radius: 2px;
+  background: #d15a06;
+  opacity: 0.7;
 }
 
 .Reservation p {
@@ -710,7 +719,7 @@ body{
   font-weight: 500;
   text-align: center;
   padding: 0 22px;
-  margin: 0 0 22px 0;
+  margin: 0 0 18px 0;
 }
 
 .Reservation button {
@@ -722,7 +731,7 @@ body{
   border: none;
   border-radius: 20px;
   font-weight: 700;
-  margin-top: auto; /* Garde tous les boutons alignés en bas même si un texte s'ouvre */
+  margin-top: auto; /* boutons alignés en bas si une description est plus longue */
   transition: background-color 0.2s ease, transform 0.2s ease;
 }
 
