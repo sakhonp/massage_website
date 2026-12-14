@@ -1,0 +1,12 @@
+// Déploiement du front sur Cloudflare Workers (fichiers statiques).
+// Cloudflare exécute « npm run build » puis « npx wrangler deploy » depuis le dossier Frontend.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "sayfon-thai-massage",
+  "compatibility_date": "2025-06-01",
+  "assets": {
+    "directory": "./dist",
+    // React gère les pages (/log, /abonnement…) : toute adresse inconnue renvoie index.html.
+    "not_found_handling": "single-page-application"
+  }
+}
