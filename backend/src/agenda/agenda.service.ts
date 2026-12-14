@@ -58,13 +58,13 @@ export class AgendaService {
       this.prisma.creneauBloque.findMany({ where: { fin: { gt: du }, debut: { lt: au } }, orderBy: { debut: 'asc' } }),
     ]);
 
-    const domaine = 'lesalondefon';
+    const domaine = 'sayfon-thai-massage';
     const evenements: EvenementIcs[] = reservations.map((r) => {
       const reglement =
         r.statut === StatutReservation.PAYE
           ? 'Réglé'
           : r.minutesAbonnement > 0
-            ? `Abonnement (${r.minutesAbonnement} min décomptées)`
+            ? `Abonnement : ${r.minutesAbonnement} min (à valider après la séance pour les déduire)`
             : `À encaisser sur place : ${euros(r.resteAPayerCents)}` + (r.montantBonCents > 0 ? ` (bon cadeau : ${euros(r.montantBonCents)})` : '');
       return {
         uid: `${r.reference}@${domaine}`,

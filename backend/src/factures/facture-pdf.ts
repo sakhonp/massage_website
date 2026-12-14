@@ -9,6 +9,7 @@ export interface EmetteurFacture {
   nom: string;
   adresse: string;
   siret: string;
+  tvaIntra?: string;
   email?: string;
   telephone?: string;
   timezone: string;
@@ -73,8 +74,10 @@ export function genererFacturePdf(f: FactureAvecPaiement, emetteur: EmetteurFact
     doc.rect(0, 0, doc.page.width, 6).fill(COULEUR);
 
     const logo = emetteur.logoPath ?? logoParDefaut();
+    // Emblème (lotus) + nom du salon en texte : le nom suit CABINET_NOM sans refaire d'image.
     if (logo) {
-      doc.image(logo, gauche, 32, { fit: [150, 88] });
+      doc.image(logo, gauche, 34, { fit: [64, 46] });
+      doc.font('Helvetica-Bold').fontSize(17).fillColor(COULEUR).text(emetteur.nom, gauche + 74, 50, { width: largeur / 2 - 74 });
     } else {
       doc.font('Helvetica-Bold').fontSize(22).fillColor(COULEUR).text(emetteur.nom, gauche, 50);
     }
@@ -98,6 +101,7 @@ export function genererFacturePdf(f: FactureAvecPaiement, emetteur: EmetteurFact
     doc.font('Helvetica').fontSize(9.5).fillColor(TEXTE);
     if (emetteur.adresse) doc.text(emetteur.adresse, { width: colL });
     if (emetteur.siret) doc.text(`SIRET : ${emetteur.siret}`, { width: colL });
+    if (emetteur.tvaIntra && f.tauxTvaBps > 0) doc.text(`N° TVA : ${emetteur.tvaIntra}`, { width: colL });
     if (emetteur.email) doc.text(emetteur.email, { width: colL });
     if (emetteur.telephone) doc.text(emetteur.telephone, { width: colL });
     const finEmetteur = doc.y;

@@ -19,6 +19,15 @@ export function genererReferenceAbonnement(): string {
 
 export type RaisonAbonnement = 'INVALIDE' | 'NON_ACTIF' | 'EXPIRE' | 'SOLDE_INSUFFISANT';
 
+/** Minutes mises de côté par des réservations à venir (pas encore déduites). */
+export async function minutesReservees(db: Pick<Tx, 'utilisationAbonnement'>, abonnementId: string): Promise<number> {
+  const agg = await db.utilisationAbonnement.aggregate({
+    where: { abonnementId, statut: StatutUtilisationAbonnement.RESERVEE },
+    _sum: { minutes: true },
+  });
+  return agg._sum.minutes ?? 0;
+}
+
 export async function lockAbonnement(tx: Tx, id: string) {
   await tx.$queryRaw`SELECT id FROM Abonnement WHERE id = ${id} FOR UPDATE`;
 }
@@ -28,9 +37,11 @@ export async function lockAbonnement(tx: Tx, id: string) {
  *
  * - Souscription en ligne → EN_ATTENTE (inutilisable) ; l'admin valide
  *   l'encaissement → ACTIF pour `validiteMois`, facture et email.
- * - Utilisation : à la réservation, la durée du soin est décomptée
- *   immédiatement (l'abonnement est déjà payé), sous verrou de la ligne.
- * - Annulation de la réservation : minutes recréditées.
+ * - Utilisation : à la réservation, la durée du soin est mise de côté
+ *   (RESERVEE, sous verrou de la ligne) : elle n'est plus disponible pour une
+ *   autre réservation, mais n'est pas encore déduite.
+ * - Séance validée par la praticienne (espace praticien) : minutes déduites.
+ * - Annulation avant la séance : minutes libérées.
  */
 @Injectable()
 export class AbonnementsService {
@@ -83,7 +94,9 @@ export class AbonnementsService {
   async verifier(
     db: Db,
     args: { reference: string; email: string; minutesSoin?: number; dateSoin?: Date; verrouiller?: boolean; now?: Date },
-  ): Promise<{ valide: true; abonnement: Abonnement } | { valide: false; raison: RaisonAbonnement; abonnement?: Abonnement }> {
+  ): Promise<
+    { valide: true; abonnement: Abonnement } | { valide: false; raison: RaisonAbonnement; abonnement?: Abonnement; minutesDisponibles?: number }
+  > {
     const reference = args.reference.trim().toUpperCase();
     let abo = await db.abonnement.findUnique({ where: { reference }, include: { client: { select: { email: true } } } });
     // Référence inconnue ou email différent : même réponse (pas de fuite d'information).
@@ -95,29 +108,56 @@ export class AbonnementsService {
     if (abo.statut !== StatutAbonnement.ACTIF) return { valide: false, raison: 'NON_ACTIF', abonnement: abo };
     const limite = args.dateSoin ?? args.now ?? new Date();
     if (!abo.dateExpiration || abo.dateExpiration <= limite) return { valide: false, raison: 'EXPIRE', abonnement: abo };
-    if (args.minutesSoin !== undefined && abo.minutesRestantes < args.minutesSoin) {
-      return { valide: false, raison: 'SOLDE_INSUFFISANT', abonnement: abo };
+    if (args.minutesSoin !== undefined) {
+      const disponibles = abo.minutesRestantes - (await minutesReservees(db, abo.id));
+      if (disponibles < args.minutesSoin) return { valide: false, raison: 'SOLDE_INSUFFISANT', abonnement: abo, minutesDisponibles: disponibles };
     }
     return { valide: true, abonnement: abo };
   }
 
-  /** Décompte les minutes (sous verrou, dans la transaction de réservation). */
-  async debiter(tx: Tx, abonnementId: string, reservationId: string, minutes: number) {
-    const res = await tx.abonnement.updateMany({
-      where: { id: abonnementId, statut: StatutAbonnement.ACTIF, minutesRestantes: { gte: minutes } },
-      data: { minutesRestantes: { decrement: minutes } },
-    });
-    if (res.count !== 1) throw new ConflictException({ message: "Solde d'heures insuffisant", raison: 'SOLDE_INSUFFISANT' });
+  /**
+   * Met de côté les minutes d'une séance à la réservation (sous verrou de l'abonnement,
+   * déjà posé par `verifier`). Rien n'est déduit tant que la séance n'est pas validée.
+   */
+  async reserver(tx: Tx, abonnementId: string, reservationId: string, minutes: number) {
+    const abo = await tx.abonnement.findUniqueOrThrow({ where: { id: abonnementId } });
+    const disponibles = abo.minutesRestantes - (await minutesReservees(tx, abonnementId));
+    if (abo.statut !== StatutAbonnement.ACTIF || disponibles < minutes) {
+      throw new ConflictException({ message: "Solde d'heures insuffisant", raison: 'SOLDE_INSUFFISANT' });
+    }
     await tx.utilisationAbonnement.create({ data: { abonnementId, reservationId, minutes } });
   }
 
-  /** Réservation annulée : rend les minutes décomptées. */
-  async recrediter(tx: Tx, reservationId: string, now = new Date()) {
-    const utilisations = await tx.utilisationAbonnement.findMany({ where: { reservationId, statut: StatutUtilisationAbonnement.DEBITEE } });
+  /** Séance validée par la praticienne : les minutes mises de côté sont déduites du solde. */
+  async debiter(tx: Tx, reservationId: string, now = new Date()) {
+    const utilisations = await tx.utilisationAbonnement.findMany({ where: { reservationId, statut: StatutUtilisationAbonnement.RESERVEE } });
     for (const u of utilisations) {
       await lockAbonnement(tx, u.abonnementId);
-      await tx.abonnement.update({ where: { id: u.abonnementId }, data: { minutesRestantes: { increment: u.minutes } } });
-      await tx.utilisationAbonnement.update({ where: { id: u.id }, data: { statut: StatutUtilisationAbonnement.RECREDITEE, recrediteLe: now } });
+      const res = await tx.abonnement.updateMany({
+        where: { id: u.abonnementId, minutesRestantes: { gte: u.minutes } },
+        data: { minutesRestantes: { decrement: u.minutes } },
+      });
+      if (res.count !== 1) throw new ConflictException({ message: "Solde d'heures insuffisant", raison: 'SOLDE_INSUFFISANT' });
+      await tx.utilisationAbonnement.update({ where: { id: u.id }, data: { statut: StatutUtilisationAbonnement.DEBITEE, debiteLe: now } });
+    }
+  }
+
+  /**
+   * Réservation annulée : minutes mises de côté libérées ; minutes déjà déduites
+   * (séance validée puis annulée par la praticienne) rendues au solde.
+   */
+  async recrediter(tx: Tx, reservationId: string, now = new Date()) {
+    const utilisations = await tx.utilisationAbonnement.findMany({
+      where: { reservationId, statut: { in: [StatutUtilisationAbonnement.RESERVEE, StatutUtilisationAbonnement.DEBITEE] } },
+    });
+    for (const u of utilisations) {
+      await lockAbonnement(tx, u.abonnementId);
+      if (u.statut === StatutUtilisationAbonnement.DEBITEE) {
+        await tx.abonnement.update({ where: { id: u.abonnementId }, data: { minutesRestantes: { increment: u.minutes } } });
+        await tx.utilisationAbonnement.update({ where: { id: u.id }, data: { statut: StatutUtilisationAbonnement.RECREDITEE, recrediteLe: now } });
+      } else {
+        await tx.utilisationAbonnement.update({ where: { id: u.id }, data: { statut: StatutUtilisationAbonnement.LIBEREE, recrediteLe: now } });
+      }
     }
   }
 
@@ -183,7 +223,13 @@ export class AbonnementsService {
         include: { client: { select: { email: true } } },
       }),
     ]);
-    return { total, page, items };
+    const reservees = await this.prisma.utilisationAbonnement.groupBy({
+      by: ['abonnementId'],
+      where: { abonnementId: { in: items.map((a) => a.id) }, statut: StatutUtilisationAbonnement.RESERVEE },
+      _sum: { minutes: true },
+    });
+    const parAbo = new Map(reservees.map((r) => [r.abonnementId, r._sum.minutes ?? 0]));
+    return { total, page, items: items.map((a) => ({ ...a, minutesReservees: parAbo.get(a.id) ?? 0 })) };
   }
 
   async detail(reference: string) {

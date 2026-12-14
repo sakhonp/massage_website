@@ -1,0 +1,4 @@
+-- AlterTable
+ALTER TABLE `UtilisationAbonnement` ADD COLUMN `debiteLe` DATETIME(3) NULL,
+    MODIFY `statut` ENUM('RESERVEE', 'DEBITEE', 'LIBEREE', 'RECREDITEE') NOT NULL DEFAULT 'RESERVEE';
+

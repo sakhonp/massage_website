@@ -46,10 +46,12 @@ export class ConfirmationService {
     if (maj.count !== 1) return 'DEJA_PAYEE';
 
     await this.bons.debiter(tx, reservation.id, now);
+    // Séance d'abonnement : c'est à sa validation que les minutes sont déduites.
+    await this.abonnements.debiter(tx, reservation.id, now);
 
     const paiement = await tx.paiement.create({
       data: {
-        moyen: args.moyen,
+        moyen: reservation.minutesAbonnement > 0 ? MoyenPaiement.ABONNEMENT : args.moyen,
         montantCents: reservation.resteAPayerCents,
         reservationId: reservation.id,
         stripePaymentIntentId: args.stripePaymentIntentId,

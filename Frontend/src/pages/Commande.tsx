@@ -131,7 +131,7 @@ export function Commander() {
         }
         setMessageReduction('');
         try {
-            const r = await api<{ valide: boolean; raison?: string; minutesRestantes?: number; dateExpiration?: string | null }>(
+            const r = await api<{ valide: boolean; raison?: string; minutesRestantes?: number; minutesDisponibles?: number; dateExpiration?: string | null }>(
                 '/abonnements/verifier',
                 { method: 'POST', body: { reference, email: email.trim(), soinId: selection.soinId } },
             );
@@ -143,7 +143,7 @@ export function Commander() {
             }
             setAbonnementValide(reference);
             setMessageReduction(
-                `Abonnement validé : ${heures(selection.dureeMinutes)} seront décomptées (solde actuel : ${heures(r.minutesRestantes!)}).`,
+                `Abonnement validé : ${heures(selection.dureeMinutes)} réservées sur vos heures, déduites après la séance (disponible : ${heures(r.minutesDisponibles ?? r.minutesRestantes ?? 0)}).`,
             );
         } catch (e) {
             setMessageReduction(messageErreur(e));
@@ -216,7 +216,7 @@ export function Commander() {
     const libelleBouton = () => {
         if (reserve) return 'Réservation confirmée ✓';
         if (envoi) return 'Réservation en cours…';
-        if (parAbonnement) return `Réserver avec mon abonnement — ${heures(selection.dureeMinutes)} décomptée${selection.dureeMinutes > 60 ? 's' : ''}`;
+        if (parAbonnement) return `Réserver avec mon abonnement — ${heures(selection.dureeMinutes)}`;
         return `Réserver avec obligation de paiement — ${euros(totalAPayer)} à régler au salon`;
     };
 
@@ -368,7 +368,7 @@ export function Commander() {
                                 <>
                                     <strong>Séance réglée par votre abonnement</strong>
                                     <br />
-                                    La durée du soin est décomptée de vos heures. Rien à payer.
+                                    La durée du soin est réservée sur vos heures, puis déduite une fois la séance effectuée. Rien à payer.
                                 </>
                             ) : (
                                 <>
@@ -422,7 +422,7 @@ export function Commander() {
                         <label className="checkbox-row">
                             <input type="checkbox" checked={accepteNewsletter} onChange={(e) => setAccepteNewsletter(e.target.checked)} />
                             <span>
-                                J'accepte de recevoir les offres privilèges et actualités du Salon de Fon par e-mail (désinscription possible à tout
+                                J'accepte de recevoir les offres privilèges et actualités de Sayfon Thaï Massage par e-mail (désinscription possible à tout
                                 moment en un clic).
                             </span>
                         </label>
@@ -463,12 +463,12 @@ export function Commander() {
                         )}
                         {parAbonnement && (
                             <p style={{ color: '#d15a06' }}>
-                                <strong>Abonnement :</strong> {heures(selection.dureeMinutes)} décomptée{selection.dureeMinutes > 60 ? 's' : ''}
+                                <strong>Abonnement :</strong> {heures(selection.dureeMinutes)}, déduite{selection.dureeMinutes > 60 ? 's' : ''} après la séance
                             </p>
                         )}
                         <hr style={{ margin: '15px 0', borderColor: 'rgba(92,52,21,0.15)' }} />
                         <p style={{ fontSize: '20px', fontWeight: 800, marginBottom: '4px' }}>Total à régler au salon : {euros(totalAPayer)}</p>
-                        <p style={{ fontSize: '12.5px', opacity: 0.8 }}>TVA non applicable, art. 293 B du CGI</p>
+                        <p style={{ fontSize: '12.5px', opacity: 0.8 }}>Prix TTC, TVA 20 % incluse</p>
 
                         {!reserve && (
                             <button type="button" className="btn-retour-accueil" onClick={() => navigate(-1)}>
@@ -494,7 +494,7 @@ export function Commander() {
                                     Votre numéro de réservation : <span style={{ color: '#d15a06', fontSize: '16px' }}>{reservation.reference}</span>
                                 </p>
                                 <p style={{ fontSize: '12.5px', opacity: 0.9 }}>
-                                    Conservez ce numéro : avec votre e-mail, il permet de déplacer ou d'annuler votre rendez-vous. Le Salon de Fon (101 Rue
+                                    Conservez ce numéro : avec votre e-mail, il permet de déplacer ou d'annuler votre rendez-vous. Sayfon Thaï Massage (103 Rue
                                     de Sèvres, 75006 Paris) •{' '}
                                     {reservation.minutesAbonnement > 0 ? 'réglé par abonnement' : `${euros(reservation.resteAPayerCents)} à régler au salon`}.
                                 </p>

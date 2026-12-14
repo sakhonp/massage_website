@@ -15,6 +15,7 @@ interface Solde {
     formule?: string;
     statut?: 'EN_ATTENTE' | 'ACTIF' | 'ANNULE';
     minutesRestantes?: number;
+    minutesReservees?: number;
     minutesTotal?: number;
     dateExpiration?: string | null;
 }
@@ -97,7 +98,7 @@ export function Abonnement() {
             <section className="abonnement-intro">
                 <p>
                     Des heures de massage à utiliser pendant un an, sur <strong>tous les soins de la carte</strong>, au rythme qui vous convient.
-                    La durée de chaque soin est simplement décomptée de votre abonnement.
+                    La durée de chaque soin est déduite de votre abonnement une fois la séance effectuée.
                 </p>
             </section>
 
@@ -158,8 +159,8 @@ export function Abonnement() {
                                 <strong>Validité :</strong> 1 an à compter du règlement au salon. Les heures non utilisées à l'échéance sont perdues.
                             </li>
                             <li>
-                                <strong>Décompte :</strong> la durée du soin réservé est déduite des heures restantes ; en cas d'annulation plus de
-                                24 h avant le rendez-vous, les heures sont recréditées.
+                                <strong>Décompte :</strong> à la réservation, la durée du soin est mise de côté sur vos heures ; elle est déduite
+                                une fois la séance effectuée. En cas d'annulation plus de 24 h avant le rendez-vous, les heures redeviennent disponibles.
                             </li>
                         </ul>
                     </div>
@@ -177,7 +178,7 @@ export function Abonnement() {
                         </label>
                         <label className="checkbox-row">
                             <input type="checkbox" checked={accepteNewsletter} onChange={(e) => setAccepteNewsletter(e.target.checked)} disabled={!!souscription} />
-                            <span>J'accepte de recevoir les offres privilèges et actualités du Salon de Fon par e-mail.</span>
+                            <span>J'accepte de recevoir les offres privilèges et actualités de Sayfon Thaï Massage par e-mail.</span>
                         </label>
                     </div>
 
@@ -236,6 +237,9 @@ export function Abonnement() {
                                     <p>
                                         Heures restantes : <strong>{heures(solde.minutesRestantes ?? 0)}</strong> sur {heures(solde.minutesTotal ?? 0)}
                                     </p>
+                                    {(solde.minutesReservees ?? 0) > 0 && (
+                                        <p>Dont {heures(solde.minutesReservees!)} réservée{solde.minutesReservees! > 60 ? 's' : ''} pour vos prochaines séances</p>
+                                    )}
                                     {solde.dateExpiration && <p>Valable jusqu'au {new Date(solde.dateExpiration).toLocaleDateString('fr-FR')}</p>}
                                 </div>
                             )}

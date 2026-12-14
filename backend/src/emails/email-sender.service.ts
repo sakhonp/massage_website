@@ -138,6 +138,7 @@ export class EmailSenderService implements OnModuleInit {
           nom: this.config.cabinetNom,
           adresse: this.config.cabinetAdresse,
           siret: this.config.cabinetSiret,
+          tvaIntra: this.config.cabinetTvaIntra,
           email: this.config.cabinetEmail,
           telephone: this.config.cabinetTelephone,
           timezone: this.config.cabinetTimezone,

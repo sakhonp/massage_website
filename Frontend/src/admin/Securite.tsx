@@ -38,6 +38,7 @@ const MOTIFS: Record<string, string> = {
 
 const ACTIONS: Record<string, string> = {
     ENCAISSEMENT_SEANCE: 'Encaissement d’une séance',
+    SEANCE_ABONNEMENT_VALIDEE: 'Séance d’abonnement validée (heures déduites)',
     ANNULATION_RDV: 'Annulation d’un rendez-vous',
     BLOCAGE_CREE: 'Période bloquée',
     BLOCAGE_SUPPRIME: 'Blocage supprimé',

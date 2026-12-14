@@ -173,7 +173,12 @@ export class AdminService {
       if (r.statut === StatutReservation.PAYE) throw new ConflictException('Paiement déjà validé');
       if (r.statut !== StatutReservation.EN_ATTENTE) throw new BadRequestException('Réservation annulée');
       await this.confirmation.confirmerReservation(tx, r, { moyen: MoyenPaiement.SUR_PLACE, adminId });
-      await this.journal.ajouter({ adminId, action: 'ENCAISSEMENT_SEANCE', cible: reference, details: { montantCents: r.resteAPayerCents }, ctx }, tx);
+      await this.journal.ajouter(
+        r.minutesAbonnement > 0
+          ? { adminId, action: 'SEANCE_ABONNEMENT_VALIDEE', cible: reference, details: { minutes: r.minutesAbonnement }, ctx }
+          : { adminId, action: 'ENCAISSEMENT_SEANCE', cible: reference, details: { montantCents: r.resteAPayerCents }, ctx },
+        tx,
+      );
       return tx.reservation.findUniqueOrThrow({ where: { id: r.id }, include: { factures: true } });
     });
   }
@@ -335,6 +340,7 @@ export class AdminService {
       nom: this.config.cabinetNom,
       adresse: this.config.cabinetAdresse,
       siret: this.config.cabinetSiret,
+      tvaIntra: this.config.cabinetTvaIntra,
       email: this.config.cabinetEmail,
       telephone: this.config.cabinetTelephone,
       timezone: this.config.cabinetTimezone,

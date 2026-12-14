@@ -13,7 +13,7 @@ export function Home() {
     <main className="grid grid-cols-1 md:grid-cols-3 gap-6">
       <header className="banner">
         <h1 className="text-4xl font-bold mb-4" style={{ textAlign: "center" }}>
-          Bienvenue au salon de Fon
+          Bienvenue chez Sayfon Thaï Massage
         </h1>
       </header>
 
@@ -210,7 +210,7 @@ export function Home() {
           </span>
           <div className="adresse-detail">
             <h6>ADRESSE</h6>
-            <p>101 Rue de Sèvres, Galerie le Sévrien</p>
+            <p>103 Rue de Sèvres, Galerie le Sévrien</p>
             <p className="code-postal">75006 Paris</p>
             <h6>ACCESSIBILTES</h6>
             <div className="transports">
@@ -224,14 +224,14 @@ export function Home() {
         <div className="gglemaps">
           {preferences.tiersCartes ? (
             <iframe
-              src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d10502.061239471628!2d2.3025352909616794!3d48.84838324801315!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x47e6702d322a81f1%3A0x59109935fcb19e4e!2s101%20Rue%20de%20S%C3%A8vres%20Galerie%20le%20Sevrien%2C%2075006%20Paris!5e0!3m2!1sfr!2sfr!4v1792790807286!5m2!1sfr!2sfr"
+              src="https://www.google.com/maps?q=103%20Rue%20de%20S%C3%A8vres%2C%2075006%20Paris&output=embed"
               width="100%"
               height="100%"
               style={{ border: 0 }}
               allowFullScreen
               loading="lazy"
               referrerPolicy="strict-origin-when-cross-origin"
-              title="Adresse du Salon de Fon"
+              title="Adresse de Sayfon Thaï Massage"
             />
           ) : (
             <div className="maps-consent-placeholder">

@@ -7,7 +7,7 @@ import { AdminGuard, AdminId, Ctx } from '../auth/guards';
 import { JournalService } from '../auth/journal.service';
 import type { ContexteRequete } from '../auth/journal.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { AbonnementsService } from './abonnements.service';
+import { AbonnementsService, minutesReservees } from './abonnements.service';
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 const lower = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim().toLowerCase() : value);
@@ -71,12 +71,18 @@ export class AbonnementsController {
     const v = await this.service.verifier(this.prisma, { reference: dto.reference, email: dto.email, minutesSoin });
     if (!v.valide && v.raison === 'INVALIDE') return { valide: false, raison: 'INVALIDE' };
     const a = v.abonnement!;
+    const reservees = await minutesReservees(this.prisma, a.id);
     return {
       valide: v.valide,
       raison: v.valide ? undefined : v.raison,
       formule: a.formuleNom,
       statut: a.statut,
+      /** Minutes non encore déduites (séances effectuées déjà retirées). */
       minutesRestantes: a.minutesRestantes,
+      /** Dont minutes mises de côté pour des séances à venir. */
+      minutesReservees: reservees,
+      /** Ce qui reste réservable. */
+      minutesDisponibles: a.minutesRestantes - reservees,
       minutesTotal: a.minutesTotal,
       dateExpiration: a.dateExpiration?.toISOString() ?? null,
     };

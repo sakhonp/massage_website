@@ -13,20 +13,20 @@ export function MentionsLegalesPage() {
                 <p>
                     Conformément aux dispositions de l'article 6 III-1 de la loi n° 2004-575 du 21 juin
                     2004 pour la confiance dans l'économie numérique (LCEN), il est porté à la
-                    connaissance des utilisateurs et visiteurs du site <strong>Le Salon de Fon</strong> les
+                    connaissance des utilisateurs et visiteurs du site <strong>Sayfon Thaï Massage</strong> les
                     présentes mentions légales.
                 </p>
 
                 <h2>1. Éditeur du site</h2>
                 <ul>
-                    <li><strong>Nom commercial :</strong> Le Salon de Fon</li>
+                    <li><strong>Nom commercial :</strong> Sayfon Thaï Massage</li>
                     <li><strong>Raison sociale / Dénomination :</strong> [À COMPLÉTER : Nom de la société ou Nom/Prénom si EI]</li>
                     <li><strong>Forme juridique :</strong> [À COMPLÉTER : SAS / SARL / EURL / Entreprise Individuelle (Micro-entreprise)]</li>
                     <li><strong>Capital social :</strong> [À COMPLÉTER : Montant en € ou « Sans objet » si EI]</li>
-                    <li><strong>Adresse du siège social et de l'établissement :</strong> 101 Rue de Sèvres, Galerie le Sévrien, 75006 Paris, France</li>
+                    <li><strong>Adresse du siège social et de l'établissement :</strong> 103 Rue de Sèvres, Galerie le Sévrien, 75006 Paris, France</li>
                     <li><strong>Numéro SIRET :</strong> [À COMPLÉTER : 14 chiffres]</li>
                     <li><strong>Inscription RCS / RNE :</strong> [À COMPLÉTER : RCS Paris B XXX XXX XXX]</li>
-                    <li><strong>Numéro de TVA intracommunautaire :</strong> [À COMPLÉTER : FR XX XXXXXXXXX ou « TVA non applicable, art. 293 B du CGI »]</li>
+                    <li><strong>Numéro de TVA intracommunautaire :</strong> [À COMPLÉTER : FR XX XXXXXXXXX]</li>
                     <li><strong>Téléphone :</strong> [À COMPLÉTER : 01 XX XX XX XX]</li>
                     <li><strong>Adresse e-mail :</strong> cabinetfon@gmail.com</li>
                     <li><strong>Directeur de la publication :</strong> [À COMPLÉTER : Nom, Prénom et qualité du représentant légal]</li>
@@ -52,7 +52,7 @@ export function MentionsLegalesPage() {
                 <h2>4. Cadre légal de l'activité (Massage bien-être)</h2>
                 <p>
                     Conformément à l'article L.4321-1 du Code de la santé publique, les massages proposés
-                    par <strong>Le Salon de Fon</strong> sont exclusivement des soins esthétiques, de
+                    par <strong>Sayfon Thaï Massage</strong> sont exclusivement des soins esthétiques, de
                     relaxation et de bien-être à but <strong>non thérapeutique</strong> et{' '}
                     <strong>non médical</strong>. Ils ne s'apparentent en aucun cas à une pratique médicale
                     ou de masso-kinésithérapie.
@@ -63,7 +63,7 @@ export function MentionsLegalesPage() {
                     L'ensemble des éléments figurant sur le site (textes, visuels, logos, charte graphique,
                     structure) est protégé par les dispositions du Code de la propriété intellectuelle.
                     Toute reproduction ou représentation totale ou partielle sans autorisation écrite
-                    préalable du Salon de Fon est interdite.
+                    préalable de Sayfon Thaï Massage est interdite.
                 </p>
             </div>
         </main>
@@ -86,7 +86,7 @@ export function CGVPage() {
                 <p>
                     Les présentes Conditions Générales de Vente et d'Utilisation (ci-après « CGV »)
                     régissent l'ensemble des réservations de séances de massage bien-être et des ventes de
-                    bons cadeaux réalisées sur le site internet du <strong>Salon de Fon</strong> (101 Rue
+                    bons cadeaux réalisées sur le site internet de <strong>Sayfon Thaï Massage</strong> (103 Rue
                     de Sèvres, Galerie le Sévrien, 75006 Paris) auprès de clients consommateurs particuliers.
                 </p>
 
@@ -98,7 +98,7 @@ export function CGVPage() {
                 <p>
                     <strong>Contre-indications :</strong> Le client s'engage à signaler avant le début de
                     la séance toute grossesse, allergie cutanée, intervention chirurgicale récente,
-                    pathologie cardiaque, circulatoire ou cutanée. Le Salon de Fon se réserve le droit de
+                    pathologie cardiaque, circulatoire ou cutanée. Sayfon Thaï Massage se réserve le droit de
                     refuser ou d'adapter un soin en cas de contre-indication manifeste.
                 </p>
                 <p>
@@ -111,7 +111,7 @@ export function CGVPage() {
                 <h2>Article 3 — Tarifs</h2>
                 <p>
                     Les prix des prestations, des abonnements et des bons cadeaux sont indiqués en euros
-                    (€), <strong>TVA non applicable, art. 293 B du CGI</strong>. Le Salon de Fon se réserve le droit de modifier ses tarifs à tout moment, les
+                    (€), <strong>toutes taxes comprises (TVA 20 % incluse)</strong>. Sayfon Thaï Massage se réserve le droit de modifier ses tarifs à tout moment, les
                     prestations étant facturées sur la base du tarif en vigueur lors de la validation de la
                     commande. En cas d'offre promotionnelle, le prix antérieur le plus bas pratiqué au
                     cours des 30 derniers jours est affiché conformément à l'article L.112-1 bis du Code
@@ -131,16 +131,16 @@ export function CGVPage() {
                     ligne. Le règlement s'effectue au salon le jour de la prestation, par carte bancaire
                     ou en espèces. Le paiement au salon n'exonère pas le client des conditions
                     d'annulation prévues à l'article 5. Une séance peut aussi être réglée par un bon cadeau
-                    (article 6) ou décomptée d'un abonnement (article 8).
+                    (article 6) ou déduite d'un abonnement après la séance (article 8).
                 </p>
                 <p>
                     <strong>Bons cadeaux :</strong> les bons cadeaux se règlent en ligne par carte bancaire,
                     sur la page de paiement sécurisée de notre prestataire Stripe (authentification forte 3D
-                    Secure). Aucune donnée bancaire n'est conservée par Le Salon de Fon.
+                    Secure). Aucune donnée bancaire n'est conservée par Sayfon Thaï Massage.
                 </p>
                 <p>
-                    Une facture est remise ou envoyée pour chaque paiement. TVA non applicable,
-                    art. 293 B du CGI.
+                    Une facture est remise ou envoyée pour chaque paiement. Elle détaille le montant hors
+                    taxes, la TVA au taux de 20 % et le montant TTC.
                 </p>
 
                 <h2>Article 5 — Annulation, report, retard et non-présentation (No-Show)</h2>
@@ -222,7 +222,8 @@ export function CGVPage() {
                     <li>
                         <strong>Utilisation :</strong> l'abonnement est <strong>nominatif</strong>. Pour
                         réserver, le titulaire indique sa référence et l'adresse e-mail de l'abonnement ; la
-                        durée du soin réservé est décomptée des heures restantes. Le solde peut être consulté
+                        durée du soin réservé est mise de côté sur les heures restantes, puis déduite une fois la
+                        séance effectuée. Le solde peut être consulté
                         à tout moment sur la page « Abonnement ».
                     </li>
                     <li>
@@ -239,12 +240,12 @@ export function CGVPage() {
                 <h2 id="mediateur">Article 9 — Réclamations et Médiation de la consommation</h2>
                 <p>
                     En cas de litige, le client doit d'abord adresser une réclamation écrite au service
-                    client du Salon de Fon à l'adresse <strong>cabinetfon@gmail.com</strong>.
+                    client de Sayfon Thaï Massage à l'adresse <strong>cabinetfon@gmail.com</strong>.
                 </p>
                 <p>
                     Conformément aux articles L.612-1 et suivants du Code de la consommation, à défaut de
                     solution amiable dans un délai de 60 jours, le client peut saisir gratuitement le
-                    médiateur de la consommation dont relève Le Salon de Fon :
+                    médiateur de la consommation dont relève Sayfon Thaï Massage :
                 </p>
                 <ul>
                     <li>
@@ -292,15 +293,15 @@ export function ConfidentialitePage() {
 
             <div className="legal-page-container">
                 <p>
-                    <strong>Le Salon de Fon</strong> attache une importance particulière à la protection de
+                    <strong>Sayfon Thaï Massage</strong> attache une importance particulière à la protection de
                     vos données personnelles, conformément au Règlement (UE) 2016/679 (RGPD) et à la loi
                     Informatique et Libertés modifiée.
                 </p>
 
                 <h2>1. Responsable du traitement</h2>
                 <p>
-                    Le responsable du traitement est <strong>[À COMPLÉTER : Raison sociale du Salon de Fon]</strong>,
-                    situé au 101 Rue de Sèvres, Galerie le Sévrien, 75006 Paris — Contact DPO / Données
+                    Le responsable du traitement est <strong>[À COMPLÉTER : Raison sociale de Sayfon Thaï Massage]</strong>,
+                    situé au 103 Rue de Sèvres, Galerie le Sévrien, 75006 Paris — Contact DPO / Données
                     personnelles : <strong>cabinetfon@gmail.com</strong>.
                 </p>
 
@@ -344,7 +345,7 @@ export function ConfidentialitePage() {
 
                 <h2>3. Données sensibles (Article 9 RGPD)</h2>
                 <p>
-                    Le Salon de Fon ne collecte <strong>aucune donnée de santé</strong> via son site internet.
+                    Sayfon Thaï Massage ne collecte <strong>aucune donnée de santé</strong> via son site internet.
                     Les éventuelles contre-indications (grossesse, allergies, douleurs) sont recueillies
                     uniquement oralement lors de l'accueil au salon afin d'adapter le soin, sans
                     enregistrement informatique.
@@ -352,7 +353,7 @@ export function ConfidentialitePage() {
 
                 <h2>4. Destinataires et sous-traitants</h2>
                 <p>
-                    Vos données sont strictement destinées au personnel habilité du Salon de Fon et à nos
+                    Vos données sont strictement destinées au personnel habilité de Sayfon Thaï Massage et à nos
                     sous-traitants techniques encadrés par contrat conforme à l'article 28 du RGPD :
                 </p>
                 <ul>
@@ -371,7 +372,7 @@ export function ConfidentialitePage() {
                 </p>
                 <p>
                     Pour exercer vos droits, écrivez à <strong>cabinetfon@gmail.com</strong>{' '}
-                    ou par courrier au Salon de Fon, 101 Rue de Sèvres, 75006 Paris. Une réponse vous sera
+                    ou par courrier chez Sayfon Thaï Massage, 103 Rue de Sèvres, 75006 Paris. Une réponse vous sera
                     adressée sous 1 mois maximum. Si vous estimez que vos droits ne sont pas respectés, vous
                     pouvez introduire une réclamation auprès de la <strong>CNIL</strong> (
                     <a href="https://www.cnil.fr" target="_blank" rel="noreferrer">
@@ -397,7 +398,7 @@ export function PolitiqueCookiesPage() {
 
             <div className="legal-page-container">
                 <p>
-                    Lors de votre navigation sur le site du <strong>Salon de Fon</strong>, des cookies ou
+                    Lors de votre navigation sur le site de <strong>Sayfon Thaï Massage</strong>, des cookies ou
                     espaces de stockage local (<code>localStorage</code>) peuvent être enregistrés sur
                     votre terminal.
                 </p>
@@ -415,7 +416,7 @@ export function PolitiqueCookiesPage() {
                     </thead>
                     <tbody>
                         <tr>
-                            <td><code>salondefon_cookie_consent_v1</code> (localStorage)</td>
+                            <td><code>sayfon_cookie_consent_v1</code> (localStorage)</td>
                             <td>Strictement nécessaire</td>
                             <td>Mémorise votre choix d'acceptation ou de refus des cookies</td>
                             <td>6 mois</td>

@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { api, euros, messageErreur } from '../api';
 
 const MIN_EUROS = 20;
-const MAX_EUROS = 500;
+const MAX_EUROS = 1000;
 const CLE_COMMANDE = 'bonCadeauEnCours';
 
 interface CommandeEnCours {

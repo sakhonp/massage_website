@@ -83,7 +83,8 @@ function rendu(c: Contexte, x: Contenu): EmailRendu {
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#ffffff;border-radius:14px;overflow:hidden;font-family:Helvetica,Arial,sans-serif">
         <tr><td style="height:5px;background:${COULEUR}"></td></tr>
         <tr><td align="center" style="padding:26px 30px 6px">
-          <img src="cid:${LOGO_CID}" alt="${esc(c.cabinetNom)}" width="150" style="display:block;width:150px;max-width:60%;height:auto;border:0">
+          <img src="cid:${LOGO_CID}" alt="" width="72" style="display:block;width:72px;height:auto;border:0">
+          <div style="margin-top:8px;font-size:20px;font-weight:bold;letter-spacing:0.5px;color:${COULEUR}">${esc(c.cabinetNom)}</div>
         </td></tr>
         <tr><td style="padding:16px 34px 8px">
           <h1 style="margin:0 0 18px;font-size:21px;line-height:1.3;color:${COULEUR};text-align:center">${esc(x.titre)}</h1>
@@ -138,7 +139,11 @@ export function heures(minutes: number): string {
 }
 
 function reglement(r: Reservation): string {
-  if (r.minutesAbonnement > 0) return `Abonnement (${heures(r.minutesAbonnement)} décomptée${r.minutesAbonnement > 60 ? 's' : ''})`;
+  if (r.minutesAbonnement > 0) {
+    return r.statut === 'PAYE'
+      ? `Abonnement (${heures(r.minutesAbonnement)} déduite${r.minutesAbonnement > 60 ? 's' : ''})`
+      : `Abonnement (${heures(r.minutesAbonnement)}, déduite${r.minutesAbonnement > 60 ? 's' : ''} après la séance)`;
+  }
   if (r.statut === 'PAYE') return r.montantBonCents > 0 ? `Réglé par bon cadeau (${euros(r.montantBonCents)})` : 'Réglé';
   const bon = r.montantBonCents > 0 ? ` (bon cadeau déduit : ${euros(r.montantBonCents)})` : '';
   return `${euros(r.resteAPayerCents)} à régler au salon${bon}`;
@@ -249,7 +254,7 @@ export function abonnementActive(a: Abonnement, c: Contexte): EmailRendu {
     salutation: `Bonjour ${a.titulaireNom},`,
     paragraphes: [
       'Votre règlement a bien été reçu : vous pouvez dès maintenant réserver vos soins avec votre abonnement.',
-      "Au moment de réserver, choisissez « Abonnement » et indiquez votre référence avec l'adresse e-mail de l'abonnement : la durée du soin est décomptée automatiquement.",
+      "Au moment de réserver, choisissez « Abonnement » et indiquez votre référence avec l'adresse e-mail de l'abonnement : la durée du soin est réservée sur vos heures, puis déduite une fois la séance effectuée.",
     ],
     enAvant: { libelle: "Votre référence d'abonnement", valeur: a.reference },
     encadre: [

@@ -48,7 +48,13 @@ export function BadgesClient({ client }: { client: Pick<ClientPlanning, 'regulie
 
 export function StatutRdv({ r }: { r: RdvPlanning }) {
     if (r.statut === 'ANNULEE') return <span className="esp-badge esp-badge-gris">Annulé</span>;
-    if (r.minutesAbonnement > 0) return <span className="esp-badge esp-badge-vert">Abonnement</span>;
+    if (r.minutesAbonnement > 0) {
+        return r.statut === 'PAYE' ? (
+            <span className="esp-badge esp-badge-vert">Abonnement · {heures(r.minutesAbonnement)} déduite{r.minutesAbonnement > 60 ? 's' : ''}</span>
+        ) : (
+            <span className="esp-badge esp-badge-bleu">Abonnement · à valider après la séance</span>
+        );
+    }
     if (r.statut === 'PAYE') return <span className="esp-badge esp-badge-vert">Réglé</span>;
     return <span className="esp-badge esp-badge-orange">À encaisser · {euros(r.resteAPayerCents)}</span>;
 }
@@ -97,7 +103,21 @@ export function CarteRdv({ r, onChange }: { r: RdvPlanning; onChange: () => void
                 {erreur && <Message erreur>{erreur}</Message>}
                 {r.statut !== 'ANNULEE' && (
                     <div className="esp-actions">
-                        {encaissable && (
+                        {encaissable && r.minutesAbonnement > 0 && (
+                            <button
+                                className="esp-btn esp-btn-principal"
+                                disabled={occupe}
+                                onClick={() =>
+                                    action(
+                                        'valider-paiement',
+                                        `Valider la séance de ${r.client.nom} ? ${heures(r.minutesAbonnement)} seront déduites de son abonnement.`,
+                                    )
+                                }
+                            >
+                                Séance effectuée · déduire {heures(r.minutesAbonnement)}
+                            </button>
+                        )}
+                        {encaissable && r.minutesAbonnement === 0 && (
                             <button
                                 className="esp-btn esp-btn-principal"
                                 disabled={occupe}

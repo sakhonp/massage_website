@@ -70,14 +70,29 @@ describe('Abonnements (intégration MySQL)', () => {
     await http().post(`/api/admin/abonnements/${ref}/valider-paiement`).set(auth()).expect(409);
   });
 
-  it('réservation avec abonnement : séance payée, durée décomptée, pas de facture de séance', async () => {
+  it('réservation avec abonnement : minutes mises de côté, déduites seulement à la validation de la séance', async () => {
     const ref = await abonnementActif();
     const res = await reserverAvec(ref, soin60.id, '14:00').expect(201);
-    expect(res.body.reservation).toMatchObject({ statut: 'PAYE', resteAPayerCents: 0, minutesAbonnement: 60 });
-    expect((await prisma.abonnement.findUniqueOrThrow({ where: { reference: ref } })).minutesRestantes).toBe(240);
+    const reference = res.body.reservation.reference as string;
+    expect(res.body.reservation).toMatchObject({ statut: 'EN_ATTENTE', resteAPayerCents: 0, minutesAbonnement: 60 });
+    // Pas encore déduit, mais plus réservable.
+    expect((await prisma.abonnement.findUniqueOrThrow({ where: { reference: ref } })).minutesRestantes).toBe(300);
+    let v = await http().post('/api/abonnements/verifier').send({ reference: ref, email: EMAIL }).expect(200);
+    expect(v.body).toMatchObject({ valide: true, minutesRestantes: 300, minutesReservees: 60, minutesDisponibles: 240, minutesTotal: 300 });
+
+    // La praticienne valide la séance : les minutes sont déduites, sans facture (abonnement déjà facturé).
+    const val = await http().post(`/api/admin/reservations/${reference}/valider-paiement`).set(auth()).expect(200);
+    expect(val.body.statut).toBe('PAYE');
+    const a = await prisma.abonnement.findUniqueOrThrow({ where: { reference: ref }, include: { utilisations: true } });
+    expect(a.minutesRestantes).toBe(240);
+    expect(a.utilisations).toMatchObject([{ minutes: 60, statut: 'DEBITEE' }]);
+    expect(await prisma.paiement.findFirst({ where: { reservation: { reference } } })).toMatchObject({ moyen: 'ABONNEMENT', montantCents: 0 });
     expect(await prisma.facture.count({ where: { reservationId: { not: null } } })).toBe(0);
-    const v = await http().post('/api/abonnements/verifier').send({ reference: ref, email: EMAIL }).expect(200);
-    expect(v.body).toMatchObject({ valide: true, minutesRestantes: 240, minutesTotal: 300 });
+    v = await http().post('/api/abonnements/verifier').send({ reference: ref, email: EMAIL }).expect(200);
+    expect(v.body).toMatchObject({ minutesRestantes: 240, minutesReservees: 0, minutesDisponibles: 240 });
+    // Une seconde validation est refusée (pas de double déduction).
+    await http().post(`/api/admin/reservations/${reference}/valider-paiement`).set(auth()).expect(409);
+    expect((await prisma.abonnement.findUniqueOrThrow({ where: { reference: ref } })).minutesRestantes).toBe(240);
   });
 
   it("refuse un autre email que celui du titulaire (même réponse qu'une référence inconnue)", async () => {
@@ -101,14 +116,27 @@ describe('Abonnements (intégration MySQL)', () => {
     const ref = await abonnementActif();
     const results = await Promise.all(['10:00', '12:30', '15:00', '17:30'].map((h) => reserverAvec(ref, soin120.id, h)));
     expect(results.filter((r) => r.status === 201)).toHaveLength(2); // 300 min / 120
-    expect((await prisma.abonnement.findUniqueOrThrow({ where: { reference: ref } })).minutesRestantes).toBe(60);
+    const v = await http().post('/api/abonnements/verifier').send({ reference: ref, email: EMAIL }).expect(200);
+    expect(v.body).toMatchObject({ minutesReservees: 240, minutesDisponibles: 60 });
   });
 
-  it("annulation de la séance : les minutes sont recréditées", async () => {
+  it("annulation avant la séance : les minutes mises de côté redeviennent disponibles", async () => {
     const ref = await abonnementActif();
     const res = await reserverAvec(ref, soin60.id, '14:00').expect(201);
     const acces = await http().post('/api/reservations/acces').send({ reference: res.body.reservation.reference, email: EMAIL }).expect(200);
     await http().post('/api/reservations/moi/annuler').set('Authorization', `Bearer ${acces.body.accessToken}`).expect(200);
+    const a = await prisma.abonnement.findUniqueOrThrow({ where: { reference: ref }, include: { utilisations: true } });
+    expect(a.minutesRestantes).toBe(300);
+    expect(a.utilisations).toMatchObject([{ minutes: 60, statut: 'LIBEREE' }]);
+    const v = await http().post('/api/abonnements/verifier').send({ reference: ref, email: EMAIL }).expect(200);
+    expect(v.body).toMatchObject({ minutesReservees: 0, minutesDisponibles: 300 });
+  });
+
+  it('séance validée puis annulée par la praticienne : les minutes déduites sont rendues', async () => {
+    const ref = await abonnementActif();
+    const reference = (await reserverAvec(ref, soin60.id, '14:00').expect(201)).body.reservation.reference as string;
+    await http().post(`/api/admin/reservations/${reference}/valider-paiement`).set(auth()).expect(200);
+    await http().post(`/api/admin/reservations/${reference}/annuler`).set(auth()).expect(200);
     const a = await prisma.abonnement.findUniqueOrThrow({ where: { reference: ref }, include: { utilisations: true } });
     expect(a.minutesRestantes).toBe(300);
     expect(a.utilisations).toMatchObject([{ minutes: 60, statut: 'RECREDITEE' }]);

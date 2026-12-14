@@ -276,8 +276,10 @@ model Abonnement {
 }
 
 enum StatutUtilisationAbonnement {
-  DEBITEE    // minutes décomptées pour une réservation
-  RECREDITEE // réservation annulée : minutes rendues
+  RESERVEE   // minutes mises de côté à la réservation (pas encore déduites)
+  DEBITEE    // séance effectuée, validée par la praticienne : minutes déduites
+  LIBEREE    // réservation annulée avant la séance : minutes de nouveau disponibles
+  RECREDITEE // séance déjà déduite puis annulée : minutes rendues
 }
 
 model UtilisationAbonnement {
@@ -287,8 +289,9 @@ model UtilisationAbonnement {
   reservationId String
   reservation   Reservation                 @relation(fields: [reservationId], references: [id])
   minutes       Int
-  statut        StatutUtilisationAbonnement @default(DEBITEE)
+  statut        StatutUtilisationAbonnement @default(RESERVEE)
   createdAt     DateTime                    @default(now())
+  debiteLe      DateTime?
   recrediteLe   DateTime?
 
   @@unique([abonnementId, reservationId])

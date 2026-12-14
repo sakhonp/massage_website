@@ -40,6 +40,8 @@ export interface AppConfig {
   cabinetNom: string;
   cabinetAdresse: string;
   cabinetSiret: string;
+  /** N° de TVA intracommunautaire (obligatoire sur les factures si TVA_MODE=ASSUJETTI). */
+  cabinetTvaIntra: string;
   /** Email de contact du salon (factures, emails) et de notification du praticien. */
   cabinetEmail: string;
   cabinetTelephone: string;
@@ -130,6 +132,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     cabinetNom: env.CABINET_NOM ?? 'Cabinet de massage',
     cabinetAdresse: env.CABINET_ADRESSE ?? '',
     cabinetSiret: env.CABINET_SIRET ?? '',
+    cabinetTvaIntra: (env.CABINET_TVA_INTRA ?? '').replace(/\s+/g, '').toUpperCase(),
     cabinetEmail: env.CABINET_EMAIL ?? '',
     cabinetTelephone: env.CABINET_TELEPHONE ?? '',
     cabinetTimezone: env.CABINET_TIMEZONE ?? 'Europe/Paris',
@@ -145,7 +148,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     paiementEnLigneTimeoutMinutes: int(env, 'PAIEMENT_EN_LIGNE_TIMEOUT_MINUTES', 30, 30),
     bonCadeauValiditeMois: int(env, 'BON_CADEAU_VALIDITE_MOIS', 12, 1),
     bonCadeauMinCents: int(env, 'BON_CADEAU_MIN_CENTS', 2000, 100),
-    bonCadeauMaxCents: int(env, 'BON_CADEAU_MAX_CENTS', 50000, 100),
+    bonCadeauMaxCents: int(env, 'BON_CADEAU_MAX_CENTS', 100000, 100),
   };
 }
 

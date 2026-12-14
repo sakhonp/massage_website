@@ -59,13 +59,15 @@ export class ReservationsService {
 
   async creer(dto: CreerReservationDto) {
     const now = new Date();
-    const enLigne = dto.modePaiement === ModePaiement.EN_LIGNE;
+    let enLigne = dto.modePaiement === ModePaiement.EN_LIGNE;
     if (enLigne && !this.config.reservationPaiementEnLigne) {
       throw new BadRequestException('Le paiement se fait uniquement au cabinet');
     }
     if (dto.referenceAbonnement && dto.codeCadeau) {
       throw new BadRequestException('Un abonnement et un bon cadeau ne peuvent pas être utilisés sur la même séance');
     }
+    // Une séance d'abonnement n'a rien à payer en ligne : elle est validée au salon.
+    if (dto.referenceAbonnement) enLigne = false;
 
     const resultat = await this.prisma.transaction(async (tx) => {
       // 1. Verrou planning : les réservations concurrentes passent l'une après l'autre.
@@ -89,7 +91,7 @@ export class ReservationsService {
           throw new BadRequestException({
             message: "Abonnement non utilisable pour cette séance",
             raison: v.raison,
-            minutesRestantes: v.raison === 'SOLDE_INSUFFISANT' ? v.abonnement?.minutesRestantes : undefined,
+            minutesRestantes: v.raison === 'SOLDE_INSUFFISANT' ? v.minutesDisponibles : undefined,
           });
         }
         abonnementId = v.abonnement.id;
@@ -105,7 +107,9 @@ export class ReservationsService {
         bonId = v.bon.id;
       }
       const resteAPayerCents = abonnementId ? 0 : soin.prixTTCCents - montantBonCents;
-      const payeParBon = resteAPayerCents === 0; // bon cadeau ou abonnement : rien à encaisser
+      // Entièrement couvert par un bon : confirmé tout de suite. Une séance d'abonnement
+      // reste EN_ATTENTE jusqu'à sa validation au salon (les minutes sont alors déduites).
+      const payeParBon = !abonnementId && resteAPayerCents === 0;
 
       // 4. Client : créé ou mis à jour (l'opt-in newsletter n'est jamais retiré ici).
       const client = await tx.client.upsert({
@@ -132,7 +136,7 @@ export class ReservationsService {
           minutesAbonnement: abonnementId ? soin.dureeMinutes : 0,
           resteAPayerCents,
           // Entièrement payé par bon : pas de paiement en ligne nécessaire.
-          modePaiement: payeParBon ? ModePaiement.SUR_PLACE : dto.modePaiement,
+          modePaiement: payeParBon || !enLigne ? ModePaiement.SUR_PLACE : ModePaiement.EN_LIGNE,
           // Paiement en ligne : créneau bloqué seulement pendant le délai de paiement
           // (+ marge pour un webhook en retard). Valeur provisoire, précisée après Stripe.
           expireLe: enLigne && !payeParBon ? addMinutes(now, this.config.paiementEnLigneTimeoutMinutes + 15) : null,
@@ -141,13 +145,10 @@ export class ReservationsService {
       });
       if (bonId) await this.bons.reserver(tx, bonId, reservation.id, montantBonCents);
       await this.outbox.notifierPraticien(tx, 'PRATICIEN_RESERVATION', { reservationId: reservation.id, evenement: 'NOUVELLE' });
-      if (abonnementId) await this.abonnements.debiter(tx, abonnementId, reservation.id, soin.dureeMinutes);
+      if (abonnementId) await this.abonnements.reserver(tx, abonnementId, reservation.id, soin.dureeMinutes);
 
       if (payeParBon) {
-        await this.confirmation.confirmerReservation(tx, reservation, {
-          moyen: abonnementId ? MoyenPaiement.ABONNEMENT : MoyenPaiement.BON_CADEAU,
-          now,
-        });
+        await this.confirmation.confirmerReservation(tx, reservation, { moyen: MoyenPaiement.BON_CADEAU, now });
         await this.outbox.enqueue(tx, 'RESERVATION_CONFIRMEE', client.email, { reservationId: reservation.id });
       } else if (!enLigne) {
         // Paiement sur place : RDV confirmé, paiement EN_ATTENTE jusqu'à l'encaissement.
@@ -233,7 +234,7 @@ export class ReservationsService {
         now,
       });
       if (r.minutesAbonnement > 0) {
-        const u = await tx.utilisationAbonnement.findFirst({ where: { reservationId: r.id, statut: 'DEBITEE' }, include: { abonnement: true } });
+        const u = await tx.utilisationAbonnement.findFirst({ where: { reservationId: r.id, statut: { in: ['RESERVEE', 'DEBITEE'] } }, include: { abonnement: true } });
         if (u?.abonnement.dateExpiration && u.abonnement.dateExpiration <= creneau.debut) {
           throw new BadRequestException("Ce créneau est après la date d'expiration de votre abonnement");
         }

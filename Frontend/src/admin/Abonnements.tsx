@@ -9,6 +9,7 @@ interface AbonnementListe {
     formuleNom: string;
     minutesTotal: number;
     minutesRestantes: number;
+    minutesReservees: number;
     prixTTCCents: number;
     titulaireNom: string;
     titulaireTelephone: string;
@@ -116,7 +117,9 @@ function CarteAbonnement({ a, onChange }: { a: AbonnementListe; onChange: () => 
                         <div style={{ width: `${(utilise / a.minutesTotal) * 100}%` }} />
                     </div>
                     <div className="esp-detail">
-                        Reste <strong>{heures(a.minutesRestantes)}</strong> sur {heures(a.minutesTotal)} · valable jusqu'au {a.dateExpiration ? dateCourte(a.dateExpiration) : '—'}
+                        Reste <strong>{heures(a.minutesRestantes)}</strong> sur {heures(a.minutesTotal)}
+                        {a.minutesReservees > 0 && <> (dont {heures(a.minutesReservees)} réservée{a.minutesReservees > 60 ? 's' : ''} pour des séances à venir)</>} · valable
+                        jusqu'au {a.dateExpiration ? dateCourte(a.dateExpiration) : '—'}
                     </div>
                 </>
             )}
