@@ -8,10 +8,26 @@ export function configurerApp(app: INestApplication): void {
   const config = app.get<AppConfig>(APP_CONFIG);
   app.setGlobalPrefix('api');
   app.use(helmet());
-  app.enableCors({ origin: config.corsOrigins, methods: ['GET', 'POST', 'DELETE'], allowedHeaders: ['Content-Type', 'Authorization'] });
+  // Tolère « https://site.dev. » (point final de nom de domaine, accepté par les navigateurs)
+  // et un « / » final mal saisi dans CORS_ORIGINS.
+  const normaliser = (o: string) =>
+    o.trim().replace(/\/+$/, '').replace(/\.$/, '').toLowerCase();
+  const autorisees = new Set(config.corsOrigins.map(normaliser));
+  app.enableCors({
+    origin: (
+      origin: string | undefined,
+      cb: (err: Error | null, ok?: boolean) => void,
+    ) => cb(null, !origin || autorisees.has(normaliser(origin))),
+    methods: ['GET', 'POST', 'DELETE'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+  });
   if (config.trustProxy) {
     // Derrière un reverse proxy (nginx, Render…) : vraie IP client pour la limitation de débit.
-    (app.getHttpAdapter().getInstance() as { set: (k: string, v: unknown) => void }).set('trust proxy', 1);
+    (
+      app.getHttpAdapter().getInstance() as {
+        set: (k: string, v: unknown) => void;
+      }
+    ).set('trust proxy', 1);
   }
   app.useGlobalPipes(
     new ValidationPipe({
