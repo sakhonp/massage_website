@@ -74,13 +74,15 @@ export class AuthService {
       throw new UnauthorizedException(MESSAGE_ECHEC);
     }
 
-    if (admin.totpActif) {
-      if (jetonAppareil && (await this.appareilDeConfiance(admin, jetonAppareil))) {
-        return this.reussite(admin, ctx, 'APPAREIL_DE_CONFIANCE');
-      }
-      return { etape: 'CODE_2FA', jeton: await this.signer(admin.id, AUD_ADMIN_2FA, '5m') };
-    }
+    // Sans ADMIN_2FA_OBLIGATOIRE=true : connexion par mot de passe seul, même si une
+    // application d'authentification avait été activée auparavant sur le compte.
     if (this.config.admin2faObligatoire) {
+      if (admin.totpActif) {
+        if (jetonAppareil && (await this.appareilDeConfiance(admin, jetonAppareil))) {
+          return this.reussite(admin, ctx, 'APPAREIL_DE_CONFIANCE');
+        }
+        return { etape: 'CODE_2FA', jeton: await this.signer(admin.id, AUD_ADMIN_2FA, '5m') };
+      }
       await this.tracer(admin.id, email, ctx, true, 'MOT_DE_PASSE_OK_ACTIVATION_2FA');
       return { etape: 'ACTIVATION_2FA', jeton: await this.signer(admin.id, AUD_ADMIN_ACTIVATION, '15m') };
     }

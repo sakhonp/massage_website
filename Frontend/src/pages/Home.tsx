@@ -212,12 +212,47 @@ export function Home() {
             <h6>ADRESSE</h6>
             <p>103 Rue de Sèvres, Galerie le Sévrien</p>
             <p className="code-postal">75006 Paris</p>
-            <h6>ACCESSIBILTES</h6>
-            <div className="transports">
-              <span className="metro10">10</span>
-              <span className="metro12">12</span>
-              <span className="Bus">BUS</span>
-            </div>
+            <h6>ACCÈS &amp; TRANSPORTS</h6>
+            <ul className="transports-liste">
+              <li>
+                <span className="transport-badges">
+                  <span className="metro10" aria-hidden="true">10</span>
+                </span>
+                <span>
+                  <strong>Métro Vaneau</strong> (ligne 10) : à 2 min à pied
+                </span>
+              </li>
+              <li>
+                <span className="transport-badges">
+                  <span className="metro10" aria-hidden="true">10</span>
+                  <span className="metro13" aria-hidden="true">13</span>
+                </span>
+                <span>
+                  <strong>Métro Duroc</strong> (lignes 10 et 13) : environ 5 min à pied
+                </span>
+              </li>
+              <li>
+                <span className="transport-badges">
+                  <span className="metro10" aria-hidden="true">10</span>
+                  <span className="metro12" aria-hidden="true">12</span>
+                </span>
+                <span>
+                  <strong>Métro Sèvres-Babylone</strong> (lignes 10 et 12) : environ 8 min à pied
+                </span>
+              </li>
+              <li>
+                <span className="transport-badges">
+                  <span className="Bus" aria-hidden="true">BUS</span>
+                </span>
+                <span>
+                  <strong>Bus 70 et 86</strong>, arrêt Vaneau – Saint-Romain
+                </span>
+              </li>
+            </ul>
+            <p className="transports-pmr">
+              ♿ Mobilité réduite : les bus parisiens sont accessibles en fauteuil roulant, la station de métro
+              Vaneau ne l'est pas (escaliers). N'hésitez pas à nous contacter pour préparer votre venue.
+            </p>
           </div>
         </div>
 

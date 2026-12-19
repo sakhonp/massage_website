@@ -19,7 +19,7 @@ export interface AppConfig {
   jwtAdminSecret: string;
   jwtAdminExpiresIn: string;
   jwtClientSecret: string;
-  /** Double authentification obligatoire pour l'espace praticien (défaut : oui). */
+  /** Double authentification (application + code) pour l'espace praticien (défaut : non, mot de passe seul). */
   admin2faObligatoire: boolean;
   /** Clé de chiffrement des secrets 2FA en base (dérivée de JWT_ADMIN_SECRET si absente). */
   totpEncryptionKey: string;
@@ -113,7 +113,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     jwtAdminSecret,
     jwtAdminExpiresIn: env.JWT_ADMIN_EXPIRES_IN ?? '8h',
     jwtClientSecret,
-    admin2faObligatoire: env.ADMIN_2FA_OBLIGATOIRE !== 'false',
+    admin2faObligatoire: env.ADMIN_2FA_OBLIGATOIRE === 'true',
     totpEncryptionKey: env.TOTP_ENCRYPTION_KEY?.trim() || jwtAdminSecret,
     jwtClientExpiresIn: env.JWT_CLIENT_EXPIRES_IN ?? '30m',
 

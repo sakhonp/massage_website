@@ -37,7 +37,8 @@ Production : `npm run build && npm run db:deploy && npm run start:prod`. Dans le
 
 Interface : `/log` (connexion) puis `/espace` sur le site. Utilisable sur téléphone.
 
-- **Connexion** : email + mot de passe, puis code à 6 chiffres d'une application d'authentification (Google Authenticator, Microsoft Authenticator…). À la première connexion, la double authentification est **obligatoire** : un QR code s'affiche à scanner.
+- **Mode actuel** : connexion par **mot de passe seul** (`ADMIN_2FA_OBLIGATOIRE=false`, valeur par défaut). Verrouillage après 5 échecs, alertes email et journal restent actifs. Les points ci-dessous sur la 2FA ne s'appliquent que si `ADMIN_2FA_OBLIGATOIRE=true`.
+- **Connexion (2FA activée)** : email + mot de passe, puis code à 6 chiffres d'une application d'authentification (Google Authenticator, Microsoft Authenticator…). À la première connexion, la double authentification est **obligatoire** : un QR code s'affiche à scanner.
 - **Confort** : un code reste accepté environ 1 min 30 après sa disparition de l'écran. Case « Faire confiance à cet appareil » : le code n'est plus demandé sur cet appareil pendant 30 jours (le mot de passe, toujours). Changer le mot de passe, réinitialiser la 2FA ou `oublier-appareils` révoque tous les appareils de confiance.
 - **Agenda** : onglet Agenda → adresse secrète `.ics` à laquelle s'abonnent Google Agenda, Calendrier iPhone ou Outlook (lecture seule, rendez-vous + périodes bloquées, réservations annulées retirées). Régénérer l'adresse coupe l'ancienne.
 - **Protections** : verrouillage 15 min après 5 échecs (mot de passe ou code) avec email d'alerte ; email d'alerte à chaque connexion depuis une nouvelle adresse IP ; un code ne peut servir qu'une fois ; secrets 2FA chiffrés en base (AES-256-GCM) ; journal de toutes les tentatives et des actions sensibles (encaissements, annulations, blocages, activations, exports).
