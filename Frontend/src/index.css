@@ -203,8 +203,14 @@ body{
   height: 36px;
 }
 
+/* Deuxième grande carte : image à droite pour varier */
+.FormuleVedette.vedette-inverse {
+  flex-direction: row-reverse;
+}
+
 @media (max-width: 850px) {
-  .FormuleVedette {
+  .FormuleVedette,
+  .FormuleVedette.vedette-inverse {
     flex-direction: column;
     max-width: 350px;
   }

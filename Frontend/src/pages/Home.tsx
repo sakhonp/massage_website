@@ -40,24 +40,26 @@ export function Home() {
           </div>
         </div>
 
-        {/* 0. Massage découverte */}
-        <div className="Formule1">
+        {/* 0. Massage découverte : mis en avant (grande carte, image à droite) */}
+        <div className="FormuleVedette vedette-inverse">
           <img src="/decouverte.webp" alt="Massage découverte" />
           <div className="paddF1">
+            <span className="badge-decouverte">Idéal pour une première visite • 30 min</span>
             <h1 className="h1inF1">Massage découverte</h1>
             <div className="inF1">
               <p>
                 30 minutes pour découvrir l'univers du salon et relâcher les
-                tensions : idéal pour une première visite.
+                tensions, avant de choisir votre soin préféré.
               </p>
             </div>
-            <button onClick={() => handleGoTo("/reservation7")} className="button1F1">
-              Voir les détails
-            </button>
-            <button onClick={() => handleGoTo("/modifier-reservation")} className="button2F1">
-              Modifier la réservation
-            </button>
-            <br />
+            <div className="vedette-actions">
+              <button onClick={() => handleGoTo("/reservation7")} className="button1F1">
+                Voir les détails
+              </button>
+              <button onClick={() => handleGoTo("/modifier-reservation")} className="button2F1">
+                Modifier la réservation
+              </button>
+            </div>
           </div>
         </div>
 
