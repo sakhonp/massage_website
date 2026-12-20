@@ -284,7 +284,7 @@ export function alerteSecurite(a: InfosAlerte, c: Contexte): EmailRendu {
     titre: 'Tentatives de connexion bloquées',
     salutation: 'Bonjour,',
     paragraphes: [
-      `Plusieurs tentatives de connexion à l'espace praticien ont échoué sur le compte ${a.compte}. Par sécurité, le compte est verrouillé pendant 15 minutes.`,
+      `Plusieurs tentatives de connexion à l'espace praticien ont échoué sur le compte ${a.compte}. Par sécurité, le compte est verrouillé pendant quelques minutes.`,
       "Si c'était vous (mot de passe oublié, code erroné), aucune action n'est nécessaire.",
       "Si ce n'était pas vous, quelqu'un essaie d'accéder à l'espace praticien : changez le mot de passe du compte et vérifiez que la double authentification est bien active.",
     ],

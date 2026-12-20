@@ -12,7 +12,7 @@ import { ContexteRequete, JournalService } from './journal.service';
 import { chiffrer, dechiffrer, genererSecret, urlOtpauth, verifierCode } from './totp';
 
 export const MAX_ECHECS = 5;
-export const DUREE_VERROU_MINUTES = 15;
+export const DUREE_VERROU_MINUTES = 2;
 export const DUREE_APPAREIL_CONFIANCE = '30d';
 
 // Hash factice : la vérification prend le même temps que l'email existe ou non
