@@ -145,15 +145,15 @@ export function Home() {
           </div>
         </div>
 
-        {/* 6. Tête, bras, épaules & mains */}
+        {/* 6. Tête, bras, épaules, mains & pieds */}
         <div className="Formule1">
-          <img src="/tete-bras-epaules.webp" alt="Massage tête, bras, épaules et mains" />
+          <img src="/tete-bras-epaules.webp" alt="Massage tête, bras, épaules, mains et pieds" />
           <div className="paddF1">
-            <h1 className="h1inF1">Tête, bras, épaules & mains</h1>
+            <h1 className="h1inF1">Tête, bras, épaules, mains & pieds</h1>
             <div className="inF1">
               <p>
-                Un soin ciblé sur le haut du corps pour libérer la nuque et les
-                épaules, délier bras et mains et apaiser la fatigue mentale.
+                Un soin ciblé pour libérer la nuque et les épaules, délier bras
+                et mains, détendre les pieds et apaiser la fatigue mentale.
               </p>
             </div>
             <button onClick={() => handleGoTo("/reservation6")} className="button1F1">
