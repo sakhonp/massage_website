@@ -480,6 +480,11 @@ body{
   z-index: 1000;
 }
 
+/* Logo : décollé du bord gauche et centré verticalement dans l'en-tête */
+.imgHead { display: flex; align-items: center; padding: 6px 0 6px 24px; }
+.imgHead a { display: flex; }
+.imgHead img { display: block; width: 60px; height: auto; }
+
 .Head a{
   color:#d15a06;
   text-decoration: none;
@@ -501,14 +506,16 @@ body{
 
 @media (max-width: 600px) {
   .welcomeHead a { font-size: 18px; }
-  .imgHead img { width: 64px; }
+  .imgHead { padding-left: 12px; }
+  .imgHead img { width: 52px; }
   .inHead { gap: 6px; margin-right: 8px; }
   .inHead svg { width: 24px; height: 24px; }
 }
 
 @media (max-width: 380px) {
   .welcomeHead a { font-size: 15px; }
-  .imgHead img { width: 46px; }
+  .imgHead { padding-left: 8px; }
+  .imgHead img { width: 44px; }
   .inHead { gap: 4px; margin-right: 6px; }
   .inHead svg { width: 22px; height: 22px; }
 }
