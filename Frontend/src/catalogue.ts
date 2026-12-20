@@ -5,7 +5,8 @@ export const CATEGORIES = [
     { nom: 'Thaï aux huiles chaudes', categorie: 'Thaï aux huiles chaudes', path: '/reservation2' },
     { nom: 'Huiles & pierres chaudes', categorie: 'Thaï aux huiles & pierres chaudes', path: '/reservation4' },
     { nom: 'Visage au Gua Sha', categorie: 'Massage visage au Gua Sha', path: '/reservation5' },
-    { nom: 'Tête, bras, épaules, mains & pieds', categorie: 'Tête, bras, épaules & mains', path: '/reservation6' },
+    { nom: 'Tête, bras, épaules & mains', categorie: 'Tête, bras, épaules & mains', path: '/reservation6' },
+    { nom: 'Réflexologie plantaire', categorie: 'Réflexologie plantaire', path: '/reservation3' },
 ];
 
 /** Données de sélection transmises à la page /commander. */

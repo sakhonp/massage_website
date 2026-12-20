@@ -5,6 +5,8 @@ import { api, euros, messageErreur } from '../api';
 const MIN_EUROS = 20;
 const MAX_EUROS = 1000;
 const CLE_COMMANDE = 'bonCadeauEnCours';
+/** Achat en ligne suspendu tant que VITE_BONS_CADEAUX_EN_LIGNE n'est pas à "true" (build Cloudflare). */
+const VENTE_EN_LIGNE = import.meta.env.VITE_BONS_CADEAUX_EN_LIGNE === 'true';
 
 interface CommandeEnCours {
     montant: number;
@@ -116,7 +118,37 @@ export function BonCadeau() {
     const [params] = useSearchParams();
     const sessionId = params.get('session_id');
     if (sessionId) return <RetourPaiement sessionId={sessionId} annule={params.get('statut') === 'annule'} />;
-    return <FormulaireBonCadeau />;
+    return VENTE_EN_LIGNE ? <FormulaireBonCadeau /> : <VenteAuSalon />;
+}
+
+/** Affiché pendant la suspension de la vente en ligne. */
+function VenteAuSalon() {
+    const navigate = useNavigate();
+    return (
+        <main>
+            <header className="banner">
+                <h1 className="text-4xl font-bold mb-4" style={{ textAlign: 'center' }}>
+                    Offrir un Bon Cadeau
+                </h1>
+            </header>
+            <div className="retour-paiement">
+                <div className="confirmation-box">
+                    <h2>Bons cadeaux en vente au salon</h2>
+                    <p>
+                        L'achat en ligne est momentanément suspendu. Nos bons cadeaux, valables 1 an sur tous les soins,
+                        sont disponibles directement au salon.
+                    </p>
+                    <p>
+                        <strong>103 Rue de Sèvres, Galerie le Sévrien, 75006 Paris</strong>
+                    </p>
+                    <p>Vous avez déjà un bon cadeau ? Il reste utilisable lors de votre réservation en ligne.</p>
+                    <button type="button" className="btn-retour-accueil" onClick={() => navigate('/')}>
+                        Retour à l'accueil
+                    </button>
+                </div>
+            </div>
+        </main>
+    );
 }
 
 function FormulaireBonCadeau() {

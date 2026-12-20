@@ -52,6 +52,8 @@ export interface AppConfig {
 
   /** false = réservations payables uniquement sur place (le bon cadeau reste utilisable). */
   reservationPaiementEnLigne: boolean;
+  /** false (défaut) = achat de bons cadeaux en ligne suspendu (vente au salon uniquement). */
+  bonsCadeauxEnLigne: boolean;
   slotStepMinutes: number;
   delaiMinReservationMinutes: number;
   horizonReservationJours: number;
@@ -141,6 +143,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     tvaTauxBps: tvaMode === 'FRANCHISE' ? 0 : int(env, 'TVA_TAUX_BPS', 2000),
 
     reservationPaiementEnLigne: env.RESERVATION_PAIEMENT_EN_LIGNE === 'true',
+    bonsCadeauxEnLigne: env.BONS_CADEAUX_EN_LIGNE === 'true',
     slotStepMinutes: int(env, 'SLOT_STEP_MINUTES', 15, 5),
     delaiMinReservationMinutes: int(env, 'DELAI_MIN_RESERVATION_MINUTES', 60),
     horizonReservationJours: int(env, 'HORIZON_RESERVATION_JOURS', 90, 1),

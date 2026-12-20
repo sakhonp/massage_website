@@ -74,7 +74,7 @@ export function genererFacturePdf(f: FactureAvecPaiement, emetteur: EmetteurFact
     doc.rect(0, 0, doc.page.width, 6).fill(COULEUR);
 
     const logo = emetteur.logoPath ?? logoParDefaut();
-    // Emblème (lotus) + nom du salon en texte : le nom suit CABINET_NOM sans refaire d'image.
+    // Emblème (éléphant) + nom du salon en texte : le nom suit CABINET_NOM sans refaire d'image.
     if (logo) {
       doc.image(logo, gauche, 34, { fit: [64, 46] });
       doc.font('Helvetica-Bold').fontSize(17).fillColor(COULEUR).text(emetteur.nom, gauche + 74, 50, { width: largeur / 2 - 74 });

@@ -145,18 +145,40 @@ export function Home() {
           </div>
         </div>
 
-        {/* 6. Tête, bras, épaules, mains & pieds */}
+        {/* 6. Tête, bras, épaules & mains */}
         <div className="Formule1">
-          <img src="/tete-bras-epaules.webp" alt="Massage tête, bras, épaules, mains et pieds" />
+          <img src="/tete-bras-epaules.webp" alt="Massage tête, bras, épaules et mains" />
           <div className="paddF1">
-            <h1 className="h1inF1">Tête, bras, épaules, mains & pieds</h1>
+            <h1 className="h1inF1">Tête, bras, épaules & mains</h1>
             <div className="inF1">
               <p>
-                Un soin ciblé pour libérer la nuque et les épaules, délier bras
-                et mains, détendre les pieds et apaiser la fatigue mentale.
+                Un soin ciblé sur le haut du corps pour libérer la nuque et les
+                épaules, délier bras et mains et apaiser la fatigue mentale.
               </p>
             </div>
             <button onClick={() => handleGoTo("/reservation6")} className="button1F1">
+              Voir les détails
+            </button>
+            <button onClick={() => handleGoTo("/modifier-reservation")} className="button2F1">
+              Modifier la réservation
+            </button>
+            <br />
+          </div>
+        </div>
+
+        {/* 7. Réflexologie plantaire */}
+        <div className="Formule1">
+          {/* Photo provisoire : à remplacer par une photo de réflexologie (ex. /reflexologie.webp). */}
+          <img src="/tete-bras-epaules.webp" alt="Réflexologie plantaire thaïe" />
+          <div className="paddF1">
+            <h1 className="h1inF1">Réflexologie plantaire</h1>
+            <div className="inF1">
+              <p>
+                Des pressions précises sur les pieds et le bas des jambes pour
+                alléger les jambes fatiguées et retrouver une sensation de légèreté.
+              </p>
+            </div>
+            <button onClick={() => handleGoTo("/reservation3")} className="button1F1">
               Voir les détails
             </button>
             <button onClick={() => handleGoTo("/modifier-reservation")} className="button2F1">

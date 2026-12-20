@@ -1,5 +1,5 @@
 import MainLayout from './layouts/MainLayout';
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route } from "react-router-dom";
 import Home from './pages/Home';
 import './App.css';
 import Log from './pages/log';
@@ -17,6 +17,7 @@ import Reservation2 from './pages/thaïhuilec';
 import Reservation4 from './pages/huile&pierre';
 import { Reservation5 } from './pages/visage';
 import { Reservation6 } from './pages/dostête';
+import { Reservation3 } from './pages/pieds';
 import { Reservation7 } from './pages/decouverte';
 import { BonCadeau } from './pages/Gift';
 import { Commander } from './pages/Commande';
@@ -57,7 +58,7 @@ function App() {
           <Route path="/reservation1" element={<Reservation1 />} />
           <Route path="/reservation2" element={<Reservation2 />} />
           {/* Ancien soin retiré de la carte (massage aux pieds) */}
-          <Route path="/reservation3" element={<Navigate to="/" replace />} />
+          <Route path="/reservation3" element={<Reservation3 />} />
           <Route path="/reservation4" element={<Reservation4 />} />
           <Route path="/reservation5" element={<Reservation5 />} />
           <Route path="/reservation6" element={<Reservation6 />} />

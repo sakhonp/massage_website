@@ -16,4 +16,5 @@ process.env.RESERVATION_PAIEMENT_EN_LIGNE = 'true'; // désactivé en prod, mais
 process.env.TVA_TAUX_BPS = '2000';
 process.env.OBSERVE_APP_KEY = '';
 process.env.DISABLE_THROTTLE = 'true';
-process.env.ADMIN_2FA_OBLIGATOIRE = 'false'; // activée explicitement dans securite.e2e-spec.ts
+process.env.ADMIN_2FA_OBLIGATOIRE = 'false';
+process.env.BONS_CADEAUX_EN_LIGNE = 'true'; // les tests couvrent l'achat en ligne // activée explicitement dans securite.e2e-spec.ts

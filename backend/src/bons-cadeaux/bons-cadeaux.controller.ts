@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, HttpCode, Inject, Injectable, Logger, NotFoundException, Post, Query } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, HttpCode, Inject, Injectable, Logger, NotFoundException, Post, Query, ServiceUnavailableException } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { Transform } from 'class-transformer';
 import { Equals, IsEmail, IsInt, IsOptional, IsString, Length, MaxLength, Min } from 'class-validator';
@@ -108,11 +108,16 @@ export class BonsCadeauxController {
     private readonly bons: BonsCadeauxService,
     private readonly prisma: PrismaService,
     private readonly webhooks: WebhookService,
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
   @Post()
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   acheter(@Body() dto: AcheterBonDto) {
+    // Vente en ligne suspendue tant que BONS_CADEAUX_EN_LIGNE n'est pas à true.
+    if (!this.config.bonsCadeauxEnLigne) {
+      throw new ServiceUnavailableException("L'achat de bons cadeaux en ligne est momentanément suspendu : ils sont en vente au salon.");
+    }
     return this.achat.acheter(dto);
   }
 

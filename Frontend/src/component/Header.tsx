@@ -10,7 +10,7 @@ export function Header(){
             <div className="Head">
                 <div className="imgHead">
                     <Link to="/">
-                    <img src="/logo.svg" alt="logo-site" width={100} />
+                    <img src="/logo.png" alt="Sayfon Thaï Spa" width={72} />
                     </Link>
                 </div>
                 <div className="welcomeHead">
