@@ -215,8 +215,8 @@ export function Home() {
             <h6>ACCÈS &amp; TRANSPORTS</h6>
             <ul className="transports-liste">
               <li><span className="metro10">10</span> Vaneau</li>
-              <li><span className="metro10">10</span><span className="metro13">13</span> Duroc</li>
-              <li><span className="metro10">10</span><span className="metro12">12</span> Sèvres-Babylone</li>
+              <li><span className="metro13">13</span> Duroc</li>
+              <li><span className="metro12">12</span> Sèvres-Babylone</li>
               <li><span className="Bus">BUS</span> 70 · 86</li>
             </ul>
           </div>
