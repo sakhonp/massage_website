@@ -144,6 +144,8 @@ function reglement(r: Reservation): string {
       ? `Abonnement (${heures(r.minutesAbonnement)} déduite${r.minutesAbonnement > 60 ? 's' : ''})`
       : `Abonnement (${heures(r.minutesAbonnement)}, déduite${r.minutesAbonnement > 60 ? 's' : ''} après la séance)`;
   }
+  // Passage pour l'achat d'un bon cadeau : rien à payer pour le rendez-vous lui-même.
+  if (r.prixTTCCents === 0 && r.montantBonCents === 0) return r.statut === 'PAYE' ? 'Passage effectué' : 'Montant de votre bon cadeau, à régler au salon';
   if (r.statut === 'PAYE') return r.montantBonCents > 0 ? `Réglé par bon cadeau (${euros(r.montantBonCents)})` : 'Réglé';
   const bon = r.montantBonCents > 0 ? ` (bon cadeau déduit : ${euros(r.montantBonCents)})` : '';
   return `${euros(r.resteAPayerCents)} à régler au salon${bon}`;

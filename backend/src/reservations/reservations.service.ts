@@ -9,6 +9,7 @@ import { BonsCadeauxService } from '../bons-cadeaux/bons-cadeaux.service';
 import { OutboxService } from '../emails/outbox.service';
 import { ConfirmationService } from '../paiements/confirmation.service';
 import { StripeService } from '../paiements/stripe.service';
+import { estPassage } from '../planning/passage';
 import { PlanningService } from '../planning/planning.service';
 import { lockPlanning, PrismaService, Tx } from '../prisma/prisma.service';
 import { CreerReservationDto, DeplacerReservationDto } from './dto';
@@ -73,6 +74,9 @@ export class ReservationsService {
       // 1. Verrou planning : les réservations concurrentes passent l'une après l'autre.
       await lockPlanning(tx);
       const soin = await this.planning.getSoinActif(tx, dto.soinId);
+      if (estPassage(soin) && (dto.codeCadeau || dto.referenceAbonnement)) {
+        throw new BadRequestException("Un passage pour l'achat d'un bon cadeau ne peut pas être réglé par bon cadeau ou abonnement");
+      }
       // 2. Le créneau est-il (encore) libre ? Vérification sous verrou = fiable.
       const creneau = await this.planning.verifierCreneau(tx, { date: dto.date, heure: dto.heure, soin, now });
 

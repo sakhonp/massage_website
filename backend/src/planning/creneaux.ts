@@ -8,6 +8,9 @@
  *   peut déborder après la fermeture (rangement en fin de journée) ;
  * - la période bloquée = soin + battement du jour ; elle ne doit chevaucher
  *   aucune période occupée (réservation active ou blocage manuel) ;
+ * - exception « passage » (achat de bon cadeau) : un passage peut se placer dans
+ *   la pause d'un massage, et un massage peut avoir un passage dans sa pause.
+ *   Entre un massage et un passage, seule la durée du massage compte (pas sa pause) ;
  * - pas de créneau avant `notBefore` (délai minimum) ni après `notAfter`.
  */
 import { addMinutes, formatHeure, localToUtc, overlaps } from '../common/time';
@@ -19,7 +22,12 @@ export interface Plage {
 
 export interface PeriodeOccupee {
   debut: Date;
+  /** Fin de la période bloquée (soin + battement, ou fin du blocage manuel). */
   fin: Date;
+  /** Réservations uniquement : fin du soin lui-même (sans le battement). */
+  finSoin?: Date;
+  /** Réservation d'un passage (achat de bon cadeau). */
+  passage?: boolean;
 }
 
 export interface CreneauCalcule {
@@ -39,6 +47,16 @@ export interface ParamsCreneaux {
   occupees: PeriodeOccupee[];
   notBefore: Date;
   notAfter: Date;
+  /** Le créneau cherché est un passage (achat de bon cadeau). */
+  passage?: boolean;
+}
+
+/** Le créneau [debut, fin soin, fin blocage] entre-t-il en conflit avec une période occupée ? */
+function enConflit(debut: Date, fin: Date, finBlocage: Date, passage: boolean, o: PeriodeOccupee): boolean {
+  const estReservation = o.finSoin !== undefined;
+  if (estReservation && !passage && o.passage) return overlaps(debut, fin, o.debut, o.fin); // passage dans notre pause
+  if (estReservation && passage && !o.passage) return overlaps(debut, finBlocage, o.debut, o.finSoin!); // nous dans sa pause
+  return overlaps(debut, finBlocage, o.debut, o.fin);
 }
 
 export function calculerCreneaux(p: ParamsCreneaux): CreneauCalcule[] {
@@ -53,7 +71,7 @@ export function calculerCreneaux(p: ParamsCreneaux): CreneauCalcule[] {
       const fin = addMinutes(debut, p.dureeSoinMinutes);
       const finBlocage = addMinutes(fin, p.battementMinutes);
       if (debut < p.notBefore || debut > p.notAfter) continue;
-      if (p.occupees.some((o) => overlaps(debut, finBlocage, o.debut, o.fin))) continue;
+      if (p.occupees.some((o) => enConflit(debut, fin, finBlocage, !!p.passage, o))) continue;
       vus.add(debut.getTime());
       resultat.push({ heure: formatHeure(m), debut, fin, finBlocage });
     }

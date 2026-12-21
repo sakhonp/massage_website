@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
-import { api, euros, messageErreur } from '../api';
+import { api, euros, messageErreur, type Soin } from '../api';
+import { CATEGORIE_PASSAGE, type SelectionSoin } from '../catalogue';
 
 const MIN_EUROS = 20;
 const MAX_EUROS = 1000;
@@ -124,6 +125,30 @@ export function BonCadeau() {
 /** Affiché pendant la suspension de la vente en ligne. */
 function VenteAuSalon() {
     const navigate = useNavigate();
+    // Passage de 15 min « Achat bon cadeau » (absent tant que le seed n'a pas été relancé).
+    const [passage, setPassage] = useState<Soin | null>(null);
+    useEffect(() => {
+        let actif = true;
+        api<Soin[]>('/soins')
+            .then((liste) => actif && setPassage(liste.find((s) => s.categorie === CATEGORIE_PASSAGE) ?? null))
+            .catch(() => undefined);
+        return () => {
+            actif = false;
+        };
+    }, []);
+
+    const reserverPassage = () => {
+        if (!passage) return;
+        const selection: SelectionSoin = {
+            soinId: passage.id,
+            soin: "Passage au salon : achat d'un bon cadeau",
+            dureeMinutes: passage.dureeMinutes,
+            prixTTCCents: 0,
+            passage: true,
+        };
+        navigate('/commander', { state: selection });
+    };
+
     return (
         <main>
             <header className="banner">
@@ -141,6 +166,17 @@ function VenteAuSalon() {
                     <p>
                         <strong>103 Rue de Sèvres, Galerie le Sévrien, 75006 Paris</strong>
                     </p>
+                    {passage && (
+                        <>
+                            <p>
+                                Notre masseuse vous reçoit seule : pour être sûr(e) qu'elle soit disponible, réservez un court passage de{' '}
+                                {passage.dureeMinutes} minutes. Vous choisirez le montant du bon et le réglerez sur place.
+                            </p>
+                            <button type="button" className="btn-valider-cadeau" onClick={reserverPassage}>
+                                Réserver mon passage ({passage.dureeMinutes} min)
+                            </button>
+                        </>
+                    )}
                     <p>Vous avez déjà un bon cadeau ? Il reste utilisable lors de votre réservation en ligne.</p>
                     <button type="button" className="btn-retour-accueil" onClick={() => navigate('/')}>
                         Retour à l'accueil

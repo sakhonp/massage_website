@@ -86,6 +86,7 @@ export function Commander() {
     }
 
     const parAbonnement = typeReduction === 'abonnement' && !!abonnementValide;
+    const passage = !!selection.passage;
     const totalAPayer = parAbonnement ? 0 : Math.max(0, selection.prixTTCCents - reductionCadeau);
     const reserve = reservation !== null;
 
@@ -216,6 +217,7 @@ export function Commander() {
     const libelleBouton = () => {
         if (reserve) return 'Réservation confirmée ✓';
         if (envoi) return 'Réservation en cours…';
+        if (passage) return 'Réserver mon passage au salon (15 min)';
         if (parAbonnement) return `Réserver avec mon abonnement — ${heures(selection.dureeMinutes)}`;
         return `Réserver avec obligation de paiement — ${euros(totalAPayer)} à régler au salon`;
     };
@@ -300,6 +302,8 @@ export function Commander() {
                         </div>
                     </div>
 
+                    {!passage && (
+                        <>
                     <h2>3. Bon cadeau ou abonnement (optionnel)</h2>
                     <div className="mode-envoi-options">
                         <button type="button" className={`mode-btn ${typeReduction === 'aucune' ? 'actif' : ''}`} onClick={() => changerReduction('aucune')}>
@@ -359,12 +363,20 @@ export function Commander() {
                     )}
 
                     {messageReduction && <small style={{ color: '#d15a06', fontWeight: 700, display: 'block', marginBottom: '12px' }}>{messageReduction}</small>}
+                        </>
+                    )}
 
-                    <h2>4. Règlement</h2>
+                    <h2>{passage ? '3' : '4'}. Règlement</h2>
                     <div className="info-reglement">
                         <span className="info-reglement-icone" aria-hidden="true">{parAbonnement ? '🎫' : '🏪'}</span>
                         <p>
-                            {parAbonnement ? (
+                            {passage ? (
+                                <>
+                                    <strong>Bon cadeau réglé au salon, lors de votre passage</strong>
+                                    <br />
+                                    Choisissez le montant sur place ; carte bancaire ou espèces. Rien à payer en ligne.
+                                </>
+                            ) : parAbonnement ? (
                                 <>
                                     <strong>Séance réglée par votre abonnement</strong>
                                     <br />
@@ -452,11 +464,14 @@ export function Commander() {
                             <strong>Heure :</strong> {creneau || 'À sélectionner'}
                         </p>
                         <p>
-                            <strong>Règlement :</strong> {parAbonnement ? `Abonnement ${abonnementValide}` : 'Au salon, le jour du soin (CB / espèces)'}
+                            <strong>Règlement :</strong>{' '}
+                            {passage ? 'Montant du bon cadeau, au salon (CB / espèces)' : parAbonnement ? `Abonnement ${abonnementValide}` : 'Au salon, le jour du soin (CB / espèces)'}
                         </p>
-                        <p>
-                            <strong>Prix prestation :</strong> {euros(selection.prixTTCCents)}
-                        </p>
+                        {!passage && (
+                            <p>
+                                <strong>Prix prestation :</strong> {euros(selection.prixTTCCents)}
+                            </p>
+                        )}
                         {reductionCadeau > 0 && (
                             <p style={{ color: '#d15a06' }}>
                                 <strong>Bon cadeau ({codeCadeauValide}) :</strong> -{euros(reductionCadeau)}
@@ -467,9 +482,13 @@ export function Commander() {
                                 <strong>Abonnement :</strong> {heures(selection.dureeMinutes)}, déduite{selection.dureeMinutes > 60 ? 's' : ''} après la séance
                             </p>
                         )}
-                        <hr style={{ margin: '15px 0', borderColor: 'rgba(92,52,21,0.15)' }} />
-                        <p style={{ fontSize: '20px', fontWeight: 800, marginBottom: '4px' }}>Total à régler au salon : {euros(totalAPayer)}</p>
-                        <p style={{ fontSize: '12.5px', opacity: 0.8 }}>Prix TTC, TVA 20 % incluse</p>
+                        {!passage && (
+                            <>
+                                <hr style={{ margin: '15px 0', borderColor: 'rgba(92,52,21,0.15)' }} />
+                                <p style={{ fontSize: '20px', fontWeight: 800, marginBottom: '4px' }}>Total à régler au salon : {euros(totalAPayer)}</p>
+                                <p style={{ fontSize: '12.5px', opacity: 0.8 }}>Prix TTC, TVA 20 % incluse</p>
+                            </>
+                        )}
 
                         {!reserve && (
                             <button type="button" className="btn-retour-accueil" onClick={() => navigate(-1)}>
@@ -482,7 +501,7 @@ export function Commander() {
                         <div className="confirmation-box">
                             <h3>🎉 Réservation confirmée !</h3>
                             <p>
-                                Merci <strong>{reservation.nom}</strong>, votre séance{' '}
+                                Merci <strong>{reservation.nom}</strong>, votre {passage ? 'passage' : 'séance'}{' '}
                                 <strong>
                                     {selection.soin} ({duree(reservation.dureeMinutes)})
                                 </strong>{' '}
@@ -497,7 +516,12 @@ export function Commander() {
                                 <p style={{ fontSize: '12.5px', opacity: 0.9 }}>
                                     Conservez ce numéro : avec votre e-mail, il permet de déplacer ou d'annuler votre rendez-vous. Sayfon Thaï Massage (103 Rue
                                     de Sèvres, 75006 Paris) •{' '}
-                                    {reservation.minutesAbonnement > 0 ? 'réglé par abonnement' : `${euros(reservation.resteAPayerCents)} à régler au salon`}.
+                                    {passage
+                                    ? 'montant du bon cadeau à régler au salon'
+                                    : reservation.minutesAbonnement > 0
+                                      ? 'réglé par abonnement'
+                                      : `${euros(reservation.resteAPayerCents)} à régler au salon`}
+                                .
                                 </p>
                                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                                     <button type="button" onClick={copierReference} className="btn-copier">

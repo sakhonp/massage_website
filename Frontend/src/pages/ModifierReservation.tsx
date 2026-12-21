@@ -284,7 +284,9 @@ export function ModifierReservation() {
                                     ? `abonnement (${heures(reservation.minutesAbonnement)})`
                                     : reservation.statut === 'PAYE'
                                       ? 'réglé'
-                                      : `${euros(reservation.resteAPayerCents)} à régler au salon`}
+                                      : reservation.prixTTCCents === 0
+                                        ? 'montant du bon cadeau à régler au salon'
+                                        : `${euros(reservation.resteAPayerCents)} à régler au salon`}
                             </p>
 
                             <button type="button" className="btn-retour-accueil" onClick={fermerDossier}>

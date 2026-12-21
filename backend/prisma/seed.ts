@@ -34,6 +34,9 @@ const CATALOGUE: Array<{ categorie: string; slugBase: string; formules: Array<[m
   { categorie: 'Massage visage au Gua Sha', slugBase: 'visage-gua-sha', formules: [[30, 50], [60, 80], [90, 110]] },
   { categorie: 'Tête, bras, épaules & mains', slugBase: 'tete-bras-epaules-mains', formules: [[30, 50], [60, 80], [90, 110]] },
   { categorie: 'Réflexologie plantaire', slugBase: 'reflexologie-plantaire', formules: [[30, 50], [60, 80], [90, 110]] },
+  // Passage de 15 min pour acheter un bon cadeau (gratuit à la réservation, se place dans les pauses).
+  // Réservable uniquement depuis la page Bon cadeau. Doit correspondre à CATEGORIE_PASSAGE (src/planning/passage.ts).
+  { categorie: 'Achat bon cadeau', slugBase: 'achat-bon-cadeau', formules: [[15, 0]] },
   { categorie: 'Thaï aux huiles & pierres chaudes', slugBase: 'thai-huiles-pierres-chaudes', formules: [[30, 60], [60, 90], [90, 120], [120, 160]] },
   { categorie: 'Thaï aux huiles chaudes', slugBase: 'thai-huiles-chaudes', formules: [[30, 50], [60, 80], [90, 110], [120, 150]] },
 ];

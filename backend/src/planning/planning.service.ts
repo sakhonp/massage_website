@@ -5,6 +5,7 @@ import type { AppConfig } from '../config/env';
 import { addMinutes, isoWeekday, localDayBounds, parseHeure, parseLocalDate } from '../common/time';
 import { PrismaService, Tx } from '../prisma/prisma.service';
 import { calculerCreneaux, CreneauCalcule, PeriodeOccupee } from './creneaux';
+import { BATTEMENT_PASSAGE_MINUTES, estPassage } from './passage';
 
 type Db = PrismaService | Tx;
 
@@ -58,7 +59,7 @@ export class PlanningService {
             excludeReservationId ? { id: { not: excludeReservationId } } : {},
           ],
         },
-        select: { debut: true, finBlocage: true },
+        select: { debut: true, fin: true, finBlocage: true, soin: { select: { categorie: true } } },
       }),
       db.creneauBloque.findMany({
         where: { debut: { lt: end }, fin: { gt: start } },
@@ -66,7 +67,7 @@ export class PlanningService {
       }),
     ]);
     return [
-      ...reservations.map((r) => ({ debut: r.debut, fin: r.finBlocage })),
+      ...reservations.map((r) => ({ debut: r.debut, fin: r.finBlocage, finSoin: r.fin, passage: estPassage(r.soin) })),
       ...blocages.map((b) => ({ debut: b.debut, fin: b.fin })),
     ];
   }
@@ -93,12 +94,14 @@ export class PlanningService {
       now,
       opts.excludeReservationId,
     );
+    const passage = estPassage(soin);
     return calculerCreneaux({
       date,
       zone: this.zone,
       plages,
       dureeSoinMinutes: soin.dureeMinutes,
-      battementMinutes,
+      battementMinutes: passage ? BATTEMENT_PASSAGE_MINUTES : battementMinutes,
+      passage,
       stepMinutes: this.config.slotStepMinutes,
       occupees,
       ...this.bornes(now),
@@ -122,7 +125,8 @@ export class PlanningService {
       excludeReservationId: args.excludeReservationId,
       now: args.now,
     });
-    const { battementMinutes } = await this.getJour(tx, args.date);
+    const { battementMinutes: battementJour } = await this.getJour(tx, args.date);
+    const battementMinutes = estPassage(args.soin) ? BATTEMENT_PASSAGE_MINUTES : battementJour;
     const choisi = creneaux.find((c) => parseHeure(c.heure) === minutes);
     if (!choisi) {
       throw new ConflictException("Ce créneau n'est plus disponible");

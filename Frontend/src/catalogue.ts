@@ -15,4 +15,9 @@ export interface SelectionSoin {
     soin: string;
     dureeMinutes: number;
     prixTTCCents: number;
+    /** Passage de 15 min pour acheter un bon cadeau (pas de prix, ni bon cadeau, ni abonnement). */
+    passage?: boolean;
 }
+
+/** Catégorie du passage « Achat bon cadeau » : doit correspondre au backend (seed). */
+export const CATEGORIE_PASSAGE = 'Achat bon cadeau';

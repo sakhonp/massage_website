@@ -41,7 +41,8 @@ export class AdminService {
     if (clientIds.length === 0) return new Map<string, number>();
     const rows = await this.prisma.reservation.groupBy({
       by: ['clientId'],
-      where: { clientId: { in: clientIds }, statut: { not: StatutReservation.ANNULEE }, debut: { lt: now } },
+      // prixTTCCents > 0 : les passages « achat de bon cadeau » ne comptent pas comme des séances.
+      where: { clientId: { in: clientIds }, statut: { not: StatutReservation.ANNULEE }, debut: { lt: now }, prixTTCCents: { gt: 0 } },
       _count: { _all: true },
     });
     return new Map(rows.map((r) => [r.clientId, r._count._all]));

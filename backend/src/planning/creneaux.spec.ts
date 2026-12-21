@@ -61,4 +61,33 @@ describe('calculerCreneaux', () => {
   it('ne renvoie rien si le soin est plus long que la plage', () => {
     expect(heures(base({ dureeSoinMinutes: 180 }))).toEqual([]);
   });
+
+  describe('passage (achat de bon cadeau, 15 min + 5 min de marge)', () => {
+    const t = (m: number) => localToUtc('2027-03-09', m, ZONE);
+    // Massage 10:00-11:00, pause de 20 min jusqu'à 11:20 ; plage 10:00-12:00.
+    const massage = { debut: t(600), fin: t(680), finSoin: t(660), passage: false };
+    const passage = (p: Partial<ParamsCreneaux> = {}) => base({ dureeSoinMinutes: 15, battementMinutes: 5, passage: true, ...p });
+
+    it("se place dans la pause d'un massage", () => {
+      expect(heures(passage({ occupees: [massage] }))).toEqual(['11:00', '11:15', '11:30', '11:45']);
+    });
+
+    it('ne chevauche jamais le massage lui-même', () => {
+      expect(heures(passage({ occupees: [massage] }))).not.toContain('10:45');
+    });
+
+    it("laisse un massage réservable quand un passage occupe sa future pause", () => {
+      // Passage 11:00-11:20 : un massage 10:00-11:00 reste possible (le passage tient dans sa pause).
+      const p = { debut: t(660), fin: t(680), finSoin: t(675), passage: true };
+      const h = heures(base({ plages: [{ debutMinutes: 600, finMinutes: 780 }], battementMinutes: 20, occupees: [p] }));
+      expect(h).toContain('10:00');
+      expect(h).not.toContain('10:15'); // 10:15-11:15 chevaucherait le passage
+      expect(h).toContain('11:30'); // après la marge du passage (11:20)
+    });
+
+    it('deux passages ne se chevauchent pas (marge comprise)', () => {
+      const p = { debut: t(600), fin: t(620), finSoin: t(615), passage: true };
+      expect(heures(passage({ occupees: [p] }))[0]).toBe('10:30');
+    });
+  });
 });
