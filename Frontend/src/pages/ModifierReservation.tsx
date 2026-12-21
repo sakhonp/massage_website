@@ -78,6 +78,7 @@ export function ModifierReservation() {
             setReservation(maj);
             setStatutAction('modifie');
             setNouvelleDate('');
+            setToken(''); // plus de nouvelle modification sans repasser par la recherche
         } catch (err) {
             setErreur(messageErreur(err));
         } finally {
@@ -94,6 +95,7 @@ export function ModifierReservation() {
             const maj = await api<ReservationVue>('/reservations/moi/annuler', { method: 'POST', token });
             setReservation(maj);
             setStatutAction('annule');
+            setToken('');
         } catch (err) {
             setErreur(messageErreur(err));
         } finally {
@@ -109,6 +111,45 @@ export function ModifierReservation() {
     };
 
     const modifiable = reservation && reservation.statut !== 'ANNULEE';
+
+    // Après une modification ou une annulation : uniquement le message de confirmation,
+    // sans le formulaire (évite les envois répétés et les emails en double).
+    if (statutAction && reservation) {
+        return (
+            <main>
+                <header className="banner">
+                    <h1 className="text-4xl font-bold mb-4" style={{ textAlign: 'center' }}>
+                        Gérer ma réservation
+                    </h1>
+                </header>
+                <div className="retour-paiement">
+                    <div className="confirmation-box">
+                        {statutAction === 'modifie' ? (
+                            <>
+                                <h2>✓ Rendez-vous mis à jour !</h2>
+                                <p>
+                                    Votre séance <strong>{reservation.soin}</strong> est désormais prévue le{' '}
+                                    <strong>{dateLongue(reservation.date)}</strong> à <strong>{reservation.heure}</strong>.
+                                </p>
+                                <p>Un e-mail de confirmation vous a été envoyé (dossier {reservation.reference}).</p>
+                            </>
+                        ) : (
+                            <>
+                                <h2>Rendez-vous annulé</h2>
+                                <p>
+                                    Votre réservation {reservation.reference} a bien été annulée et un e-mail de confirmation vous a été envoyé.
+                                    {reservation.minutesAbonnement > 0 && ' Les heures ont été recréditées sur votre abonnement.'}
+                                </p>
+                            </>
+                        )}
+                        <button type="button" className="btn-retour-accueil" onClick={() => navigate('/')}>
+                            Retour à l'accueil
+                        </button>
+                    </div>
+                </div>
+            </main>
+        );
+    }
 
     return (
         <main>

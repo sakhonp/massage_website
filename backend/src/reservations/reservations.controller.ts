@@ -80,6 +80,8 @@ export class ReservationsController {
 
   @Post('moi/deplacer')
   @HttpCode(200)
+  // Garde-fou anti-envois répétés : 3 déplacements par heure et par adresse IP.
+  @Throttle({ default: { limit: 3, ttl: 3_600_000 } })
   @UseGuards(ClientReservationGuard)
   deplacer(@ReservationId() id: string, @Body() dto: DeplacerReservationDto) {
     return this.service.deplacer(id, dto);
@@ -87,6 +89,7 @@ export class ReservationsController {
 
   @Post('moi/annuler')
   @HttpCode(200)
+  @Throttle({ default: { limit: 3, ttl: 3_600_000 } })
   @UseGuards(ClientReservationGuard)
   annuler(@ReservationId() id: string) {
     return this.service.annulerParClient(id);

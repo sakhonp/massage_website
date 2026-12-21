@@ -36,7 +36,7 @@ export async function api<T>(path: string, options: { method?: 'GET' | 'POST' | 
     if (!res.ok) {
         const m = data.message;
         const message = Array.isArray(m) ? m.join(' • ') : typeof m === 'string' ? m : 'Une erreur est survenue.';
-        throw new ApiError(res.status, res.status === 429 ? 'Trop de tentatives : patientez une minute.' : message, data);
+        throw new ApiError(res.status, res.status === 429 ? 'Trop de tentatives : réessayez un peu plus tard, ou contactez le salon.' : message, data);
     }
     return data as T;
 }
