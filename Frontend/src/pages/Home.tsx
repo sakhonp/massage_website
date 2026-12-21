@@ -170,8 +170,7 @@ export function Home() {
 
         {/* 7. Réflexologie plantaire */}
         <div className="Formule1">
-          {/* Photo provisoire : à remplacer par une photo de réflexologie (ex. /reflexologie.webp). */}
-          <img src="/tete-bras-epaules.webp" alt="Réflexologie plantaire thaïe" />
+          <img src="/reflexologie.webp" alt="Réflexologie plantaire thaïe" />
           <div className="paddF1">
             <h1 className="h1inF1">Réflexologie plantaire</h1>
             <div className="inF1">
