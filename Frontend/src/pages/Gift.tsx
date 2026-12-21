@@ -177,6 +177,7 @@ function VenteAuSalon() {
                             </button>
                         </>
                     )}
+                    <br/>
                     <p>Vous avez déjà un bon cadeau ? Il reste utilisable lors de votre réservation en ligne.</p>
                     <button type="button" className="btn-retour-accueil" onClick={() => navigate('/')}>
                         Retour à l'accueil
