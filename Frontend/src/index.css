@@ -505,6 +505,21 @@ body{
   gap:10px;
 }
 
+/* Icônes de l'en-tête avec leur libellé en dessous */
+.head-lien {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 56px;
+}
+.head-libelle {
+  font-size: 11px;
+  font-weight: 700;
+  color: #d15a06;
+  white-space: nowrap;
+}
+
 /* Nom du salon sur une seule ligne, réduit sur téléphone */
 .welcomeHead a {
   white-space: nowrap;
@@ -516,6 +531,8 @@ body{
   .imgHead img { width: 52px; }
   .inHead { gap: 6px; margin-right: 8px; }
   .inHead svg { width: 24px; height: 24px; }
+  .head-lien { min-width: 0; }
+  .head-libelle { display: none; }
 }
 
 @media (max-width: 380px) {

@@ -52,6 +52,8 @@ export function Footer() {
                         <button type="button" onClick={openSettings} className="foot-link-btn">
                             Gérer mes cookies
                         </button>
+                        <span>•</span>
+                        <Link to="/log">Espace praticien</Link>
                     </nav>
 
                     <p className="foot-copyright">

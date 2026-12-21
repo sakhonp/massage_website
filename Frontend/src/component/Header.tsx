@@ -1,5 +1,5 @@
 import {Link} from "react-router-dom";
-import { Gift, House, Ticket, Users } from "lucide-react";
+import { CalendarCheck, Gift, House, Ticket } from "lucide-react";
 
 
 export function Header(){
@@ -17,19 +17,23 @@ export function Header(){
                     <a href="/Home">Sayfon Thaï Massage</a>
                 </div>
                 <div className="inHead">
-                    <Link to='/Home' className="home-icon-link" title="accueil" > 
+                    <Link to='/Home' className="head-lien" title="Accueil">
                         <House size={30} color="#d15a06" />
+                        <span className="head-libelle">Accueil</span>
                     </Link>
-                    <Link to='/Gift' className="Users-icon-link" title="Bon cadeau"> 
+                    <Link to='/Gift' className="head-lien" title="Bon cadeau">
                         <Gift size={30} color="#d15a06"/>
+                        <span className="head-libelle">Bon cadeau</span>
                     </Link>
-                    <Link to='/abonnement' className="Users-icon-link" title="Abonnement annuel">
+                    <Link to='/modifier-reservation' className="head-lien" title="Gérer ma réservation">
+                        <CalendarCheck size={30} color="#d15a06" />
+                        <span className="head-libelle">Ma réservation</span>
+                    </Link>
+                    <Link to='/abonnement' className="head-lien" title="Abonnement annuel">
                         <Ticket size={30} color="#d15a06" />
+                        <span className="head-libelle">Abonnement</span>
                     </Link>
-                    <Link to='/log' className="Users-icon-link" title="Espace praticien"> 
-                        <Users size={30} color="#d15a06" />
-                    </Link>
-                    
+
                 </div>
             </div>
 

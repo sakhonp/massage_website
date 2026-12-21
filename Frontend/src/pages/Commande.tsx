@@ -388,8 +388,9 @@ export function Commander() {
                                 réservation » (référence + e-mail).
                             </li>
                             <li>
-                                <strong>Annulation tardive (&lt; 24h) ou non-présentation (no-show) :</strong> remboursement de 50% à 0% en fonction
-                                de la situation.
+                                <strong>Annulation tardive (&lt; 24h) ou non-présentation (no-show) :</strong> la modification en ligne n'est plus
+                                possible ; merci de prévenir le salon au plus vite. En cas d'absences répétées, le salon pourra refuser de nouvelles
+                                réservations.
                             </li>
                             <li>
                                 <strong>Exception au droit de rétractation :</strong> conformément à l'article L.221-28 12° du Code de la

@@ -192,16 +192,16 @@ export function Home() {
 
       <div className="presentation">
         <div className="forpresentation">
-          <h2 className="animation">A propos de nous :</h2>
+          <h2 className="animation">À propos de nous</h2>
           <div className="inpresentation">
             <p className="animation">
-              Un nouveau salon chaleureux qui vous fera plongez dans la culture thaïlandaise
+              Un nouveau salon chaleureux qui vous fera plonger dans la culture thaïlandaise
             </p>
             <p className="animation">
-              Plus de 20 ans d'éxperience réunis pour vous satisfaire
+              Plus de 20 ans d'expérience réunis pour vous satisfaire
             </p>
             <p className="animation">
-              Des masseuses dévouer, passioner et acceuillante
+              Des masseuses dévouées, passionnées et accueillantes
             </p>
           </div>
         </div>
