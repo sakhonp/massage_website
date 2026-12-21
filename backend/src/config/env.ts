@@ -28,6 +28,9 @@ export interface AppConfig {
   stripeSecretKey: string;
   stripeWebhookSecret: string;
 
+  /** Clé API Brevo : si présente, les emails partent par l'API HTTPS de Brevo (pas de SMTP). */
+  brevoApiKey?: string;
+
   smtp: {
     host?: string;
     port: number;
@@ -121,6 +124,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
 
     stripeSecretKey: req(env, 'STRIPE_SECRET_KEY'),
     stripeWebhookSecret: req(env, 'STRIPE_WEBHOOK_SECRET'),
+
+    brevoApiKey: env.BREVO_API_KEY?.trim() || undefined,
 
     smtp: {
       host: env.SMTP_HOST || undefined,

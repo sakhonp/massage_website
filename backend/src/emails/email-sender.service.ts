@@ -25,6 +25,10 @@ export class EmailSenderService implements OnModuleInit {
   constructor(private readonly prisma: PrismaService, @Inject(APP_CONFIG) private readonly config: AppConfig) {}
 
   onModuleInit() {
+    if (this.config.brevoApiKey) {
+      this.logger.log('Envoi des emails via l’API HTTPS de Brevo');
+      return;
+    }
     const s = this.config.smtp;
     this.transporter = s.host
       ? nodemailer.createTransport({ host: s.host, port: s.port, secure: s.secure, auth: s.user ? { user: s.user, pass: s.pass } : undefined })
@@ -59,6 +63,11 @@ export class EmailSenderService implements OnModuleInit {
   private async envoyer(e: EmailOutbox) {
     try {
       const { sujet, texte, html, pieces } = await this.construire(e);
+      if (this.config.brevoApiKey) {
+        await this.envoyerViaBrevo(e.destinataire, sujet, texte, html, pieces ?? []);
+        await this.prisma.emailOutbox.update({ where: { id: e.id }, data: { statut: StatutEmail.ENVOYE, envoyeLe: new Date(), tentatives: { increment: 1 } } });
+        return;
+      }
       const logo = logoParDefaut();
       await this.transporter.sendMail({
         from: this.config.smtp.from,
@@ -91,6 +100,36 @@ export class EmailSenderService implements OnModuleInit {
           prochainEssai: new Date(Date.now() + 2 ** (tentatives - 1) * 60_000),
         },
       });
+    }
+  }
+
+  /**
+   * Envoi par l'API HTTPS de Brevo (https://developers.brevo.com) : utilisé quand
+   * l'hébergeur bloque le SMTP sortant (Railway, offre Hobby). L'expéditeur de
+   * MAIL_FROM doit être un expéditeur validé dans le compte Brevo.
+   */
+  private async envoyerViaBrevo(to: string, sujet: string, texte: string, html: string, pieces: Array<{ filename: string; content: Buffer }>) {
+    const m = /^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/.exec(this.config.smtp.from);
+    const sender = m ? { name: m[1].trim() || undefined, email: m[2].trim() } : { email: this.config.smtp.from.trim() };
+    // Pas de pièce jointe « inline » via l'API : le logo est chargé depuis le site.
+    const htmlFinal = html.split(`cid:${T.LOGO_CID}`).join(`${this.config.frontendUrl}/logo.png`);
+    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: { 'api-key': this.config.brevoApiKey!, 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({
+        sender,
+        to: [{ email: to }],
+        ...(this.config.cabinetEmail ? { replyTo: { email: this.config.cabinetEmail } } : {}),
+        subject: sujet,
+        htmlContent: htmlFinal,
+        textContent: texte,
+        ...(pieces.length ? { attachment: pieces.map((p) => ({ name: p.filename, content: p.content.toString('base64') })) } : {}),
+      }),
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (!res.ok) {
+      const detail = (await res.text().catch(() => '')).slice(0, 500);
+      throw new Error(`Brevo API ${res.status} : ${detail}`);
     }
   }
 
