@@ -21,8 +21,10 @@ const PLAGES: Array<[jour: number, debut: string, fin: string]> = [
   [6, '11:00', '19:30'],
 ];
 
+// Pause après chaque massage (minutes). Ce fichier fait foi : relancer le seed met à jour les pauses.
+// Les réservations déjà prises gardent la pause calculée à leur création.
 const BATTEMENTS: Record<number, number> = {
-  1: 15, 2: 15, 3: 15, 4: 15, 5: 15, 6: 20, 7: 15,
+  1: 30, 2: 30, 3: 30, 4: 30, 5: 30, 6: 30, 7: 30,
 };
 
 // Carte du salon (prix TTC en euros). Ce fichier fait foi : relancer le seed
@@ -70,7 +72,7 @@ async function main() {
   for (const [jour, minutes] of Object.entries(BATTEMENTS)) {
     await prisma.battementJour.upsert({
       where: { jourSemaine: Number(jour) },
-      update: {},
+      update: { minutes },
       create: { jourSemaine: Number(jour), minutes },
     });
   }

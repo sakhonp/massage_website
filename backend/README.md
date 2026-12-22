@@ -191,6 +191,6 @@ Toutes sont décrites dans [`.env.example`](.env.example). L'API refuse de déma
 
 - **TVA** : franchise (`TVA_MODE=FRANCHISE`). En cas de dépassement des seuils de la franchise, passer à `ASSUJETTI` : le bon cadeau est alors traité comme un bon à usage unique (TVA collectée à la vente), à faire valider par l'expert-comptable.
 - **Annulation d'une réservation déjà payée** : statut ANNULEE et créneau libéré, mais **ni remboursement Stripe ni recrédit du bon automatiques** (politique commerciale à définir).
-- **Horaires et battements** : 11:00–19:30 du mardi au samedi dans le seed, battement 15 min (20 le samedi). Modifiables dans les tables `PlageOuverture` et `BattementJour`. Le seed ne recrée pas les horaires s'il en existe déjà.
+- **Horaires et battements** : 11:00–19:30 du mardi au samedi dans le seed, battement 30 min tous les jours. Modifiables dans les tables `PlageOuverture` et `BattementJour`. Le seed ne recrée pas les horaires s'il en existe déjà.
 - **Catalogue** : la carte du salon est dans `prisma/seed.ts` (`CATALOGUE`, `FORMULES_ABONNEMENT`). Modifier un prix = modifier ce fichier puis `npm run db:seed` (met à jour les prix, retire les soins absents). Le front lit la carte depuis l'API : aucun prix n'est écrit dans le front.
 - **Remboursement d'un abonnement réglé** : non automatisé, à définir (article 8 des CGV, à compléter).
